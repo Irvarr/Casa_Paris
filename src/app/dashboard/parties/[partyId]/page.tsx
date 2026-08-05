@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { getSession } from "@/lib/auth/session";
+import { listGuests, summarize } from "@/lib/guests/queries";
 import { getOwnedParty, listCourtMembers } from "@/lib/parties/queries";
 
 export const metadata: Metadata = {
@@ -38,7 +39,11 @@ export default async function PartyPage({
   const party = await getOwnedParty(partyId, session.id);
   if (!party) notFound();
 
-  const court = await listCourtMembers(party.id);
+  const [court, guests] = await Promise.all([
+    listCourtMembers(party.id),
+    listGuests(party.id),
+  ]);
+  const rsvp = summarize(guests);
   const countdown = daysUntil(party.eventDate);
 
   return (
@@ -83,6 +88,21 @@ export default async function PartyPage({
             className="mt-4 inline-block text-brand-accent underline underline-offset-4"
           >
             Manage court
+          </Link>
+        </li>
+
+        <li className="rounded-brand border border-brand-border bg-brand-surface p-6">
+          <h2 className="text-xl">Guests &amp; RSVPs</h2>
+          <p className="mt-2 text-brand-text-light">
+            {rsvp.total === 0
+              ? "No guests yet."
+              : `${rsvp.attending} attending · ${rsvp.pending} awaiting reply`}
+          </p>
+          <Link
+            href={`/dashboard/parties/${party.id}/guests`}
+            className="mt-4 inline-block text-brand-accent underline underline-offset-4"
+          >
+            Manage guests
           </Link>
         </li>
 
