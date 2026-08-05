@@ -1,0 +1,148 @@
+import "server-only";
+import { and, eq } from "drizzle-orm";
+
+import { getDb, isDatabaseConfigured } from "@/db";
+import type { Db } from "@/db/seed/types";
+import { quizResponses, quizVersions, quizzes } from "@/db/schema";
+import { parseQuizContent, type QuizContent, type QuizOutcome } from "./schema";
+
+export interface PublishedQuiz {
+  id: string;
+  slug: string;
+  title: string;
+  subtitle: string | null;
+  coverImageUrl: string | null;
+  version: number;
+  versionId: string;
+  content: QuizContent;
+}
+
+export interface QuizSummary {
+  slug: string;
+  title: string;
+  subtitle: string | null;
+  coverImageUrl: string | null;
+  questionCount: number;
+}
+
+/** Published quizzes only — drafts are never reachable from a public route. */
+export async function listPublishedQuizzes(
+  injected?: Db,
+): Promise<QuizSummary[]> {
+  if (!injected && !isDatabaseConfigured()) return [];
+  const db = injected ?? getDb();
+
+  const rows = await db
+    .select({
+      slug: quizzes.slug,
+      title: quizzes.title,
+      subtitle: quizzes.subtitle,
+      coverImageUrl: quizzes.coverImageUrl,
+      content: quizVersions.content,
+    })
+    .from(quizzes)
+    .innerJoin(
+      quizVersions,
+      and(
+        eq(quizVersions.quizId, quizzes.id),
+        eq(quizVersions.version, quizzes.publishedVersion),
+      ),
+    )
+    .where(eq(quizzes.status, "published"));
+
+  return rows.map((row) => ({
+    slug: row.slug,
+    title: row.title,
+    subtitle: row.subtitle,
+    coverImageUrl: row.coverImageUrl,
+    questionCount: parseQuizContent(row.content).questions.length,
+  }));
+}
+
+export async function getPublishedQuiz(
+  slug: string,
+  injected?: Db,
+): Promise<PublishedQuiz | null> {
+  if (!injected && !isDatabaseConfigured()) return null;
+  const db = injected ?? getDb();
+
+  const rows = await db
+    .select({
+      id: quizzes.id,
+      slug: quizzes.slug,
+      title: quizzes.title,
+      subtitle: quizzes.subtitle,
+      coverImageUrl: quizzes.coverImageUrl,
+      version: quizVersions.version,
+      versionId: quizVersions.id,
+      content: quizVersions.content,
+    })
+    .from(quizzes)
+    .innerJoin(
+      quizVersions,
+      and(
+        eq(quizVersions.quizId, quizzes.id),
+        eq(quizVersions.version, quizzes.publishedVersion),
+      ),
+    )
+    .where(and(eq(quizzes.slug, slug), eq(quizzes.status, "published")))
+    .limit(1);
+
+  const row = rows[0];
+  if (!row) return null;
+
+  return { ...row, content: parseQuizContent(row.content) };
+}
+
+export interface StoredResult {
+  token: string;
+  quizSlug: string;
+  quizTitle: string;
+  outcome: QuizOutcome;
+  scores: Record<string, number>;
+  completedAt: Date | null;
+  hasEmail: boolean;
+}
+
+/**
+ * Reads a shared result.
+ *
+ * Deliberately reads `resultSnapshot` rather than re-scoring against current
+ * content: a result URL must keep rendering what its taker saw, even if the
+ * quiz has since been rewritten or unpublished.
+ */
+export async function getResultByToken(
+  token: string,
+  injected?: Db,
+): Promise<StoredResult | null> {
+  if (!injected && !isDatabaseConfigured()) return null;
+  const db = injected ?? getDb();
+
+  const rows = await db
+    .select({
+      token: quizResponses.publicToken,
+      quizSlug: quizzes.slug,
+      quizTitle: quizzes.title,
+      outcome: quizResponses.resultSnapshot,
+      scores: quizResponses.scores,
+      completedAt: quizResponses.completedAt,
+      email: quizResponses.email,
+    })
+    .from(quizResponses)
+    .innerJoin(quizzes, eq(quizzes.id, quizResponses.quizId))
+    .where(eq(quizResponses.publicToken, token))
+    .limit(1);
+
+  const row = rows[0];
+  if (!row || !row.outcome || !row.completedAt) return null;
+
+  return {
+    token: row.token,
+    quizSlug: row.quizSlug,
+    quizTitle: row.quizTitle,
+    outcome: row.outcome,
+    scores: row.scores,
+    completedAt: row.completedAt,
+    hasEmail: Boolean(row.email),
+  };
+}

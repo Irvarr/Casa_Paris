@@ -1,30 +1,20 @@
-import "dotenv/config";
+import "../load-env";
 
 import { getDb } from "@/db";
+import { quizSeeder } from "./quizzes";
+import type { Seeder } from "./types";
 
 /**
  * Seed runner.
  *
  * Every seeder must be idempotent — `npm run db:seed` is expected to be safe to
- * re-run against an existing database. Seeders are added per milestone:
- * quizzes (M2), role catalog and sponsorship categories (M3), checklist
- * templates (M5).
+ * re-run against an existing database. Role catalog and sponsorship categories
+ * land in M3, checklist templates in M5.
  */
-
-export interface Seeder {
-  name: string;
-  run(db: ReturnType<typeof getDb>): Promise<void>;
-}
-
-const seeders: Seeder[] = [];
+const seeders: Seeder[] = [quizSeeder];
 
 async function main() {
   const db = getDb();
-
-  if (seeders.length === 0) {
-    console.log("No seeders registered yet.");
-    return;
-  }
 
   for (const seeder of seeders) {
     process.stdout.write(`Seeding ${seeder.name}... `);

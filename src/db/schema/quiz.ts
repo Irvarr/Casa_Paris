@@ -107,6 +107,13 @@ export const quizResponses = pgTable(
       .notNull()
       .defaultNow(),
     completedAt: timestamp("completed_at", { withTimezone: true }),
+    /**
+     * Email captured on the result screen. Duplicated from `subscribers` on
+     * purpose: this attributes a signup to the exact result that produced it,
+     * and lets the result page tell whether it has already been claimed.
+     */
+    email: text("email"),
+    emailCapturedAt: timestamp("email_captured_at", { withTimezone: true }),
     posthogDistinctId: text("posthog_distinct_id"),
     /** Nullable: quizzes are taken logged-out. Seam for attributing later. */
     userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),

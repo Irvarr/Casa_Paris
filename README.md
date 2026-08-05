@@ -37,6 +37,25 @@ npm run dev
 Only `DATABASE_URL` and `AUTH_SECRET` are needed to boot. Resend, PostHog, and
 the marketing-list provider are all optional and no-op when unset.
 
+`DATABASE_URL` accepts any Postgres. A `*.neon.tech` host uses Neon's HTTP
+driver; anything else (Supabase, a local `postgres://`) uses the standard TCP
+driver. One variable, no second switch to keep in sync.
+
+To run entirely locally:
+
+```bash
+createdb casaparis
+# DATABASE_URL="postgresql://postgres:postgres@127.0.0.1:5432/casaparis"
+npm run db:migrate && npm run db:seed
+```
+
+Seeded quizzes arrive as **drafts**. Publish one to make it public:
+
+```sql
+update quizzes set status='published', published_version=1, published_at=now()
+where slug='dress-style';
+```
+
 ## Scripts
 
 | Command | What it does |
