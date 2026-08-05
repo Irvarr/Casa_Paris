@@ -10,15 +10,16 @@ someone is ready to buy.
 
 ## What's here
 
-| Feature | Status |
-| --- | --- |
-| Quiz engine — data-driven quizzes, scoring, shareable results, email capture | M2 |
-| Parties + court — roles for weddings and quinceañeras | M3 |
-| RSVP tracking — guest list, invites, live dashboard | M4 |
-| Checklists — milestone templates cloned per party | M5 |
+All four Phase 1 features are built:
 
-M1 (foundation: schema, migrations, scoring engine, brand tokens, CI) is
-complete.
+| Feature | What it does |
+| --- | --- |
+| **Quiz engine** | Data-driven quizzes, server-side scoring, shareable result pages with per-outcome OG images, email capture |
+| **Parties + court** | Wedding party or corte de honor, with roles and padrino sponsorships per event type |
+| **RSVP tracking** | Guest list, CSV import, Resend invitations, tokenized guest RSVP, live dashboard |
+| **Checklists** | Milestone templates cloned per party, editable, assignable to court members |
+
+Not built: Shopify integration, gift registry, order webhooks.
 
 ## Stack
 
@@ -105,6 +106,20 @@ Secrets (session cookies, magic links) are stored as SHA-256 hashes, never in
 the clear. The auth tables mirror the Auth.js Drizzle-adapter schema, so
 adopting Auth.js or adding Google later is a config change rather than a
 migration.
+
+### Checklists
+
+A new party clones the default template for its event type, deriving due dates
+by counting back from the event. The clone is a snapshot — editing a template
+never mutates a party that already cloned it.
+
+Moving the event date reschedules template-derived tasks only. A date the owner
+typed by hand stays put, because silently overwriting it is worse than leaving
+it stale.
+
+Date math treats these as calendar dates, never timestamps: running a bare date
+through `Date` in the server's local zone is how "12 months before June 1"
+becomes May 31. Subtracting months clamps to the end of a shorter month.
 
 ### Theming
 

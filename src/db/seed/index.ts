@@ -1,6 +1,7 @@
 import "../load-env";
 
 import { getDb } from "@/db";
+import { checklistSeeder } from "./checklists";
 import { quizSeeder } from "./quizzes";
 import { roleSeeder } from "./roles";
 import type { Seeder } from "./types";
@@ -9,9 +10,9 @@ import type { Seeder } from "./types";
  * Seed runner.
  *
  * Every seeder must be idempotent — `npm run db:seed` is expected to be safe to
- * re-run against an existing database. Checklist templates land in M5.
+ * re-run against an existing database.
  */
-const seeders: Seeder[] = [quizSeeder, roleSeeder];
+const seeders: Seeder[] = [quizSeeder, roleSeeder, checklistSeeder];
 
 async function main() {
   const db = getDb();

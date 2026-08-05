@@ -3,6 +3,10 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { getSession } from "@/lib/auth/session";
+import {
+  listChecklistTasks,
+  summarizeChecklist,
+} from "@/lib/checklists/queries";
 import { listGuests, summarize } from "@/lib/guests/queries";
 import { getOwnedParty, listCourtMembers } from "@/lib/parties/queries";
 
@@ -39,11 +43,13 @@ export default async function PartyPage({
   const party = await getOwnedParty(partyId, session.id);
   if (!party) notFound();
 
-  const [court, guests] = await Promise.all([
+  const [court, guests, tasks] = await Promise.all([
     listCourtMembers(party.id),
     listGuests(party.id),
+    listChecklistTasks(party.id),
   ]);
   const rsvp = summarize(guests);
+  const progress = summarizeChecklist(tasks);
   const countdown = daysUntil(party.eventDate);
 
   return (
@@ -103,6 +109,23 @@ export default async function PartyPage({
             className="mt-4 inline-block text-brand-accent underline underline-offset-4"
           >
             Manage guests
+          </Link>
+        </li>
+
+        <li className="rounded-brand border border-brand-border bg-brand-surface p-6">
+          <h2 className="text-xl">Checklist</h2>
+          <p className="mt-2 text-brand-text-light">
+            {progress.total === 0
+              ? "No tasks yet."
+              : `${progress.complete} of ${progress.total} done${
+                  progress.overdue > 0 ? ` · ${progress.overdue} overdue` : ""
+                }`}
+          </p>
+          <Link
+            href={`/dashboard/parties/${party.id}/checklist`}
+            className="mt-4 inline-block text-brand-accent underline underline-offset-4"
+          >
+            Open checklist
           </Link>
         </li>
 

@@ -8,6 +8,7 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import { courtMembers, parties } from "@/db/schema";
 import { getSession } from "@/lib/auth/session";
+import { cloneDefaultChecklist, reschedule } from "@/lib/checklists/clone";
 import { generateSecretToken, slugWithSuffix } from "@/lib/tokens";
 
 import { getOwnedParty } from "./queries";
@@ -95,6 +96,13 @@ export async function createPartyAction(
     })
     .returning({ id: parties.id });
 
+  // Every new party starts with the milestone checklist for its event type.
+  await cloneDefaultChecklist(getDb(), {
+    id: created[0].id,
+    eventType,
+    eventDate: eventDate || null,
+  });
+
   revalidatePath("/dashboard");
   redirect(`/dashboard/parties/${created[0].id}`);
 }
@@ -125,7 +133,16 @@ export async function updatePartyAction(
     })
     .where(eq(parties.id, party.id));
 
+  // Moving the event shifts template-derived due dates; hand-set dates stay.
+  if ((eventDate || null) !== party.eventDate) {
+    await reschedule(getDb(), {
+      id: party.id,
+      eventDate: eventDate || null,
+    });
+  }
+
   revalidatePath(`/dashboard/parties/${party.id}`);
+  revalidatePath(`/dashboard/parties/${party.id}/checklist`);
   revalidatePath("/dashboard");
   return success();
 }
