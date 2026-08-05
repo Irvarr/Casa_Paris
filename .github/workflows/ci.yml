@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit tests
+        run: npm test
+
+      # Also generates .next/types, which `tsc` needs for Next's
+      # route-typed helpers (LayoutProps, PageProps).
+      - name: Build
+        run: npm run build
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Verify migrations are up to date
+        run: |
+          npm run db:generate
+          if ! git diff --exit-code --stat drizzle/; then
+            echo "::error::Schema changed without a committed migration. Run 'npm run db:generate' and commit the result."
+            exit 1
+          fi

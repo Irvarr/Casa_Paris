@@ -1,0 +1,74 @@
+@import "tailwindcss";
+
+/**
+ * Brand token contract.
+ *
+ * Ported from the earlier quiz engine so its presentational components drop in
+ * unchanged. Components read these CSS custom properties (via the Tailwind
+ * `brand-*` aliases below) rather than hardcoded color classes, which is what
+ * makes the whole surface re-themeable from one block.
+ */
+:root {
+  --brand-primary: #c08a6b;
+  --brand-secondary: #faf3ee;
+  --brand-accent: #8a5a3c;
+  --brand-text: #2b2320;
+  --brand-text-light: #7d6f68;
+  --brand-bg: #ffffff;
+  --brand-surface: #fdf8f5;
+  --brand-border: #ebdfd6;
+  --brand-radius: 0.25rem;
+
+  /* Semantic accents used by the RSVP dashboard. */
+  --brand-success: #4f7a52;
+  --brand-warning: #b8862b;
+  --brand-danger: #a4483d;
+}
+
+@theme inline {
+  --color-brand-primary: var(--brand-primary);
+  --color-brand-secondary: var(--brand-secondary);
+  --color-brand-accent: var(--brand-accent);
+  --color-brand-text: var(--brand-text);
+  --color-brand-text-light: var(--brand-text-light);
+  --color-brand-bg: var(--brand-bg);
+  --color-brand-surface: var(--brand-surface);
+  --color-brand-border: var(--brand-border);
+  --color-brand-success: var(--brand-success);
+  --color-brand-warning: var(--brand-warning);
+  --color-brand-danger: var(--brand-danger);
+
+  --radius-brand: var(--brand-radius);
+
+  --font-heading: var(--font-playfair), Georgia, "Times New Roman", serif;
+  --font-body: var(--font-lato), system-ui, "Helvetica Neue", sans-serif;
+}
+
+body {
+  background: var(--brand-bg);
+  color: var(--brand-text);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-heading);
+}
+
+/* Respect notches on the quiz runner's sticky footer controls. */
+.safe-bottom {
+  padding-bottom: max(2rem, env(safe-area-inset-bottom));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
