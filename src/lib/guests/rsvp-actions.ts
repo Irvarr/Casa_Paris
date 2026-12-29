@@ -8,6 +8,7 @@ import { getDb } from "@/db";
 import { guests } from "@/db/schema";
 import { getActionI18n } from "@/i18n/action";
 import { localePath } from "@/i18n/config";
+import { allowRequest } from "@/lib/rate-limit";
 
 import { getInvitationByToken } from "./queries";
 
@@ -41,6 +42,13 @@ export async function submitRsvpAction(
 
   const invitation = await getInvitationByToken(token);
   if (!invitation) return { error: t.errors.rsvpInvalidLink };
+
+  const allowed = await allowRequest("rsvp", {
+    limit: 30,
+    windowSeconds: 3600,
+    subject: token,
+  });
+  if (!allowed) return { error: t.errors.tooMany };
 
   const parsed = rsvpSchema.safeParse({
     rsvpStatus: formData.get("rsvpStatus"),

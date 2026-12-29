@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 
 import { button, EmptyState, field, Field, FormError } from "@/components/ui";
+import { useFormAction, type FormActionProps } from "@/components/use-form-action";
 import { useLocale, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/define";
 import {
@@ -242,15 +243,12 @@ function AddTaskForm({
   assignees: { id: string; fullName: string }[];
 }) {
   const t = useMessages("checklist");
-  const [state, action, pending] = useActionState<ActionState, FormData>(
-    addTaskAction,
-    {},
-  );
+  const { state, pending, form } = useFormAction<ActionState>(addTaskAction);
 
   return (
     <TaskFields
       key={state.at ?? 0}
-      formAction={action}
+      form={form}
       pending={pending}
       error={state.error}
       partyId={partyId}
@@ -270,14 +268,11 @@ function EditTaskForm({
   assignees: { id: string; fullName: string }[];
 }) {
   const common = useMessages("common");
-  const [state, action, pending] = useActionState<ActionState, FormData>(
-    updateTaskAction,
-    {},
-  );
+  const { state, pending, form } = useFormAction<ActionState>(updateTaskAction);
 
   return (
     <TaskFields
-      formAction={action}
+      form={form}
       pending={pending}
       error={state.error}
       partyId={partyId}
@@ -289,7 +284,7 @@ function EditTaskForm({
 }
 
 function TaskFields({
-  formAction,
+  form,
   pending,
   error,
   partyId,
@@ -297,7 +292,7 @@ function TaskFields({
   assignees,
   submitLabel,
 }: {
-  formAction: (formData: FormData) => void;
+  form: FormActionProps;
   pending: boolean;
   error?: string;
   partyId: string;
@@ -310,7 +305,7 @@ function TaskFields({
   const id = task?.id ?? "new";
 
   return (
-    <form action={formAction} className="flex flex-col gap-4">
+    <form {...form} className="flex flex-col gap-4">
       <input type="hidden" name="partyId" value={partyId} />
       {task ? <input type="hidden" name="taskId" value={task.id} /> : null}
 

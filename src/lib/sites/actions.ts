@@ -62,7 +62,8 @@ export async function saveSiteAction(
     })
     .where(eq(eventSites.partyId, party.id));
 
-  revalidateLocalized(`/dashboard/parties/${party.id}`, "layout");
+  revalidateLocalized(`/dashboard/parties/${party.id}`);
+  revalidateLocalized(`/dashboard/parties/${party.id}/site`);
   revalidateLocalized(`/e/${site.slug}`);
   revalidateLocalized(`/e/${slug}`);
   return { ok: true, at: Date.now() };
@@ -83,7 +84,8 @@ export async function setSitePublishedAction(formData: FormData): Promise<void> 
     .update(eventSites)
     .set({ isPublished: formData.get("publish") === "true", updatedAt: new Date() })
     .where(eq(eventSites.partyId, party.id));
-  revalidateLocalized(`/dashboard/parties/${party.id}`, "layout");
+  revalidateLocalized(`/dashboard/parties/${party.id}`);
+  revalidateLocalized(`/dashboard/parties/${party.id}/site`);
   revalidateLocalized(`/e/${site.slug}`);
 }
 

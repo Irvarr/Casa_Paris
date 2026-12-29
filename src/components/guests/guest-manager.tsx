@@ -11,6 +11,7 @@ import {
   FormError,
   FormSuccess,
 } from "@/components/ui";
+import { useFormAction, type FormActionProps } from "@/components/use-form-action";
 import { useLocale, useMessages } from "@/i18n/client";
 import { fmt, plural } from "@/i18n/define";
 import {
@@ -194,15 +195,12 @@ export function GuestManager({
 /** The changing key gives the next guest a blank form after each add. */
 function AddGuestForm({ partyId }: { partyId: string }) {
   const t = useMessages("guests");
-  const [state, action, pending] = useActionState<GuestActionState, FormData>(
-    addGuestAction,
-    {},
-  );
+  const { state, pending, form } = useFormAction<GuestActionState>(addGuestAction);
 
   return (
     <GuestFields
       key={state.at ?? 0}
-      formAction={action}
+      form={form}
       pending={pending}
       error={state.error}
       partyId={partyId}
@@ -213,14 +211,11 @@ function AddGuestForm({ partyId }: { partyId: string }) {
 
 function EditGuestForm({ partyId, guest }: { partyId: string; guest: Guest }) {
   const common = useMessages("common");
-  const [state, action, pending] = useActionState<GuestActionState, FormData>(
-    updateGuestAction,
-    {},
-  );
+  const { state, pending, form } = useFormAction<GuestActionState>(updateGuestAction);
 
   return (
     <GuestFields
-      formAction={action}
+      form={form}
       pending={pending}
       error={state.error}
       partyId={partyId}
@@ -231,14 +226,14 @@ function EditGuestForm({ partyId, guest }: { partyId: string; guest: Guest }) {
 }
 
 function GuestFields({
-  formAction,
+  form,
   pending,
   error,
   partyId,
   guest,
   submitLabel,
 }: {
-  formAction: (formData: FormData) => void;
+  form: FormActionProps;
   pending: boolean;
   error?: string;
   partyId: string;
@@ -250,7 +245,7 @@ function GuestFields({
   const id = guest?.id ?? "new";
 
   return (
-    <form action={formAction} className="flex flex-col gap-4">
+    <form {...form} className="flex flex-col gap-4">
       <input type="hidden" name="partyId" value={partyId} />
       {guest ? <input type="hidden" name="guestId" value={guest.id} /> : null}
 
@@ -313,13 +308,10 @@ function GuestFields({
 function ImportForm({ partyId }: { partyId: string }) {
   const t = useMessages("guests");
   const locale = useLocale();
-  const [state, action, pending] = useActionState<GuestActionState, FormData>(
-    importGuestsAction,
-    {},
-  );
+  const { state, pending, form } = useFormAction<GuestActionState>(importGuestsAction);
 
   return (
-    <form action={action} className="flex flex-col gap-4">
+    <form {...form} className="flex flex-col gap-4">
       <input type="hidden" name="partyId" value={partyId} />
       <label htmlFor="csv" className="sr-only">
         {t.importLabel}

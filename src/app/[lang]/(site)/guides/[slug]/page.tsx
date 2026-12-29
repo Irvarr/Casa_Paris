@@ -15,6 +15,7 @@ import { getArticle, listArticles, type LiveArticle } from "@/lib/articles/queri
 import { absoluteUrl } from "@/lib/env";
 import { JsonLd, organizationId } from "@/lib/seo/json-ld";
 import { pageMetadata } from "@/lib/seo/metadata";
+import { startPath } from "@/lib/site/start";
 
 export const revalidate = 3600;
 
@@ -159,7 +160,7 @@ export default async function GuidePage({
         <h2 className="text-3xl">{t.guides.ctaTitle}</h2>
         <p className="mt-2 max-w-xl text-white/85">{t.guides.ctaBody}</p>
         <Link
-          href={`/dashboard/parties/new${found.eventType === "wedding" ? "?type=wedding" : ""}`}
+          href={startPath(locale, found.eventType === "wedding" ? "wedding" : undefined)}
           className={`${button.accent} mt-6`}
         >
           {t.nav.startPlanning}

@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { button, field, Field, FormError, label } from "@/components/ui";
+import type { FormActionProps } from "@/components/use-form-action";
 import { useMessages } from "@/i18n/client";
 import type { RegistryItemView } from "@/lib/registry/queries";
 
@@ -11,7 +12,7 @@ interface ItemFieldsProps {
   item?: RegistryItemView;
   court: { id: string; fullName: string }[];
   sponsorships: { key: string; label: string }[];
-  formAction: (formData: FormData) => void;
+  form: FormActionProps;
   pending: boolean;
   error?: string;
   submitLabel: string;
@@ -25,7 +26,7 @@ export function ItemFields({
   item,
   court,
   sponsorships,
-  formAction,
+  form,
   pending,
   error,
   submitLabel,
@@ -36,7 +37,7 @@ export function ItemFields({
   const id = item?.id ?? "new";
 
   return (
-    <form action={formAction} className="flex flex-col gap-5">
+    <form {...form} className="flex flex-col gap-5">
       <input type="hidden" name="partyId" value={partyId} />
       {item ? <input type="hidden" name="itemId" value={item.id} /> : null}
 

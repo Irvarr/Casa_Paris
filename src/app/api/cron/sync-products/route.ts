@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { getDb } from "@/db";
 import { isCronRequest } from "@/lib/cron";
 import { serverEnv } from "@/lib/env";
-import { revalidateLocalized } from "@/lib/revalidate";
+import { revalidateSite } from "@/lib/revalidate";
 import { syncCatalog } from "@/lib/shopify/catalog";
 
 export const maxDuration = 60;
@@ -20,6 +20,6 @@ export async function GET(request: Request) {
     domain,
     token: serverEnv.shopifyStorefrontToken,
   });
-  revalidateLocalized("/shop", "layout");
+  revalidateSite();
   return NextResponse.json(result);
 }

@@ -1,61 +1,48 @@
 # Casa Paris
 
-Content, quizzes, and event-planning tools for Casa Paris — a wedding and
-quinceañera boutique.
+A planning platform and store for quinceañeras and weddings, in English and Spanish.
+Families plan for free. Padrinos open one shared link, choose what they'll give, and buy
+it. Checkout happens on Shopify.
 
-**This is not a Shopify theme or a headless storefront.** Commerce (cart,
-checkout, inventory, payments) lives entirely on Shopify. This app handles
-everything around it and links *out* to Shopify product and collection URLs when
-someone is ready to buy.
+- **[docs/LAUNCH.md](docs/LAUNCH.md)**: what's left to do before going live
+- **[docs/DECISIONS.md](docs/DECISIONS.md)**: what was decided and why
+- **[docs/CONTENT.md](docs/CONTENT.md)**: how a content tool sends guides and quizzes
 
 ## What's here
 
-All four Phase 1 features are built:
-
-| Feature | What it does |
+| Area | What it does |
 | --- | --- |
-| **Quiz engine** | Data-driven quizzes, server-side scoring, shareable result pages with per-outcome OG images, email capture |
-| **Parties + court** | Wedding party or corte de honor, with roles and padrino sponsorships per event type |
-| **RSVP tracking** | Guest list, CSV import, Resend invitations, tokenized guest RSVP, live dashboard |
-| **Checklists** | Milestone templates cloned per party, editable, assignable to court members |
-
-Not built: Shopify integration, gift registry, order webhooks.
+| **Padrino registry** | Items from the shop, any store, or paid in person. One link, no double gifts, order updates from Shopify |
+| **Event websites** | Themes, schedule, places and RSVP links, with an optional passcode. Never in search |
+| **Planning** | Court of honor, guests and RSVPs, budget with padrino coverage, tables, checklist |
+| **Free tools** | Padrino list, budget calculator and timeline, with no account. Work carries over after sign-in |
+| **Shop** | A copy of the Shopify catalog, with a bag that opens Shopify checkout |
+| **Guides and quizzes** | Stored as data, sent as drafts through an API, published by a person |
+| **Vendor directory** | Businesses apply, you approve, families write to them |
+| **Admin** | `/admin`, for the addresses in `ADMIN_EMAILS` |
 
 ## Stack
 
-Next.js 16 (App Router) · React 19 · TypeScript · Tailwind v4 ·
-Drizzle ORM on Neon Postgres · Resend · PostHog · deployed on Vercel.
+Next.js 16 (App Router) · React 19 · TypeScript · Tailwind v4 · Drizzle ORM on Postgres ·
+Resend · PostHog · Shopify Storefront API and webhooks.
 
 ## Getting started
 
 ```bash
 npm install
-cp .env.example .env.local   # fill in DATABASE_URL and AUTH_SECRET at minimum
-npm run db:migrate           # apply migrations
+cp .env.example .env.local   # DATABASE_URL and AUTH_SECRET are enough to start
+npm run db:migrate
+npm run db:seed
 npm run dev
 ```
 
-Only `DATABASE_URL` and `AUTH_SECRET` are needed to boot. Resend, PostHog, and
-the marketing-list provider are all optional and no-op when unset.
+Node 20.9 or newer. `DATABASE_URL` accepts any Postgres: a `*.neon.tech` host uses Neon's
+HTTP driver, and anything else uses the standard one.
 
-`DATABASE_URL` accepts any Postgres. A `*.neon.tech` host uses Neon's HTTP
-driver; anything else (Supabase, a local `postgres://`) uses the standard TCP
-driver. One variable, no second switch to keep in sync.
-
-To run entirely locally:
-
-```bash
-createdb casaparis
-# DATABASE_URL="postgresql://postgres:postgres@127.0.0.1:5432/casaparis"
-npm run db:migrate && npm run db:seed
-```
-
-Seeded quizzes arrive as **drafts**. Publish one to make it public:
-
-```sql
-update quizzes set status='published', published_version=1, published_at=now()
-where slug='dress-style';
-```
+On `localhost` without email set up, the sign-in link appears on the page. A live site
+refuses to sign anyone in until email works. To open `/admin`, put your address in
+`ADMIN_EMAILS` and sign in. Seeded guides and quizzes are drafts until you publish them
+there.
 
 ## Scripts
 
@@ -86,7 +73,7 @@ so an already-shared result URL keeps rendering exactly what its taker saw.
 
 Nothing is publicly reachable until a quiz is explicitly published
 (`status = 'published'` plus a `published_version`, enforced by a check
-constraint).
+constraint). A published quiz keeps its title too, until it's unpublished.
 
 ### Scoring is pure
 
@@ -127,9 +114,22 @@ Components read the `--brand-*` CSS custom properties defined in
 `src/app/globals.css` (aliased to Tailwind `brand-*` utilities), not hardcoded
 colors. Re-theming the whole surface is one block.
 
-## Not in scope yet
+### Registry and orders
 
-Shopify API integration, gift registry, and order webhooks. The data model
-doesn't block them: outcome links already carry a `kind`
-(`shopify_collection` / `shopify_product`), parties are event-type-neutral, and
-UUID primary keys mean nothing enumerable leaks when records go public.
+Choosing an item writes the claim and raises `claimed_quantity` in one SQL statement, so
+two padrinos can't take the same tiara. An unpaid hold ends after 24 hours. The claim's
+token travels through Shopify's cart as an attribute and comes back in the signed
+`orders/paid` webhook, which is the only thing that marks a gift as paid. Webhooks are
+recorded by id, so a repeat changes nothing.
+
+### Languages
+
+English has no prefix and Spanish lives at `/es`. `src/proxy.ts` rewrites both onto
+`src/app/[lang]`. Visitors are never redirected by browser language. Messages are typed, so
+a missing translation fails the build.
+
+### Search and AI discovery
+
+Public pages have canonicals, `hreflang` and structured data. `sitemap.xml`, `llms.txt` and
+the menu list only sections that have something in them. Every guide also has a plain-text
+copy at `/guides/<slug>.md`. Guest pages are `noindex` and left out of analytics addresses.

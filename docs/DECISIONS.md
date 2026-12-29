@@ -100,3 +100,17 @@ you would be giving up.
 | A vendor's private name and email never reach the page | They get messages, not scraped spam |
 | City pages ask search engines to wait until there are three vendors | A page with one name on it ranks badly and disappoints people |
 | No star ratings | There are no reviews to base them on |
+
+## R8. Admin and launch
+
+| Decision | Why |
+|---|---|
+| `/admin` opens only for addresses in `ADMIN_EMAILS`. Everyone else gets "page not found" | No separate password to lose, and it doesn't reveal that it exists |
+| Every admin button checks who you are again on the server | Hiding a page doesn't protect the actions behind it |
+| The admin has a Setup list with what's missing | You can see what's left without reading code |
+| The homepage opens with a sample padrino list, labeled as an example | It explains the idea faster than a paragraph. The names are invented and say so |
+| The homepage says plainly how we make money | Families trust "free" more when they know why |
+| An error never clears a form | React does this by default, and it would lose a padrino's message or a vendor's application |
+| Publishing refreshes the whole site | The narrower refresh I wrote first matched no pages, so shop changes would have waited up to an hour |
+| No privacy policy or terms written | They're legal promises in your name, and minors are involved |
+| The catalog copies itself once a day | Shopify always charges its own current price, so a day-old price here can't overcharge anyone |

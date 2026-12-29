@@ -7,6 +7,7 @@ import { AnalyticsEvent } from "@/lib/analytics/events";
 import { captureServer } from "@/lib/analytics/posthog-server";
 import { getPublishedQuiz } from "@/lib/quiz/queries";
 import { IncompleteQuizError, scoreQuiz } from "@/lib/quiz/scoring";
+import { allowRequest } from "@/lib/rate-limit";
 import { generatePublicToken } from "@/lib/tokens";
 
 const bodySchema = z.object({
@@ -26,6 +27,10 @@ export async function POST(request: Request) {
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json({ error: "invalid request body" }, { status: 400 });
+  }
+
+  if (!(await allowRequest("quiz", { limit: 120, windowSeconds: 3600 }))) {
+    return NextResponse.json({ error: "too many requests" }, { status: 429 });
   }
 
   const { quizSlug, answers, distinctId } = parsed.data;

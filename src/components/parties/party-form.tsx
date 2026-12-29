@@ -1,8 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
-
 import { button, field, Field, FormError, FormSuccess, label } from "@/components/ui";
+import { useFormAction } from "@/components/use-form-action";
 import { useLocale, useMessages } from "@/i18n/client";
 import type { ActionState } from "@/lib/parties/actions";
 
@@ -40,13 +39,10 @@ export function PartyForm({
   const t = useMessages("party");
   const common = useMessages("common");
   const locale = useLocale();
-  const [state, formAction, pending] = useActionState<ActionState, FormData>(
-    action,
-    {},
-  );
+  const { state, pending, form } = useFormAction<ActionState>(action);
 
   return (
-    <form action={formAction} className="flex flex-col gap-6">
+    <form {...form} className="flex flex-col gap-6">
       {partyId ? <input type="hidden" name="partyId" value={partyId} /> : null}
       {draft ? <input type="hidden" name="draft" value={draft} /> : null}
 

@@ -7,6 +7,7 @@ import { quizResponses, quizzes, subscribers } from "@/db/schema";
 import { AnalyticsEvent } from "@/lib/analytics/events";
 import { captureServer } from "@/lib/analytics/posthog-server";
 import { getEmailListProvider } from "@/lib/email/list-provider";
+import { allowRequest } from "@/lib/rate-limit";
 import { upsertSubscriber } from "@/lib/subscribers";
 
 const bodySchema = z.object({
@@ -27,6 +28,10 @@ export async function POST(request: Request) {
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json({ error: "invalid email" }, { status: 400 });
+  }
+
+  if (!(await allowRequest("subscribe", { limit: 20, windowSeconds: 3600 }))) {
+    return NextResponse.json({ error: "too many requests" }, { status: 429 });
   }
 
   const email = parsed.data.email.trim().toLowerCase();

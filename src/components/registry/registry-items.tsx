@@ -5,6 +5,7 @@ import { useActionState, useState } from "react";
 
 import { CopyButton, WhatsAppLink } from "@/components/share";
 import { button, EmptyState, field, FormError } from "@/components/ui";
+import { useFormAction } from "@/components/use-form-action";
 import { useLocale, useMessages } from "@/i18n/client";
 import { fmt, plural } from "@/i18n/define";
 import { formatMoney } from "@/i18n/format";
@@ -305,10 +306,7 @@ function MarkCovered({
   defaultName: string;
 }) {
   const t = useMessages("registry");
-  const [state, action, pending] = useActionState<ActionState, FormData>(
-    markCoveredAction,
-    {},
-  );
+  const { state, pending, form } = useFormAction<ActionState>(markCoveredAction);
   return (
     <details>
       <summary
@@ -317,7 +315,7 @@ function MarkCovered({
         {t.markCovered}
       </summary>
       <form
-        action={action}
+        {...form}
         className="mt-2 flex flex-wrap items-end gap-3"
         key={state.at ?? 0}
       >
@@ -379,14 +377,11 @@ function EditItem({
   sponsorships,
 }: SharedProps & { item: RegistryItemView; onDone: () => void }) {
   const common = useMessages("common");
-  const [state, action, pending] = useActionState<ActionState, FormData>(
-    async (previous, formData) => {
-      const next = await updateRegistryItemAction(previous, formData);
-      if (next.ok) onDone();
-      return next;
-    },
-    {},
-  );
+  const { state, pending, form } = useFormAction<ActionState>(async (previous, formData) => {
+    const next = await updateRegistryItemAction(previous, formData);
+    if (next.ok) onDone();
+    return next;
+  });
   return (
     <>
       <ItemFields
@@ -394,7 +389,7 @@ function EditItem({
         item={item}
         court={court}
         sponsorships={sponsorships}
-        formAction={action}
+        form={form}
         pending={pending}
         error={state.error}
         submitLabel={common.save}
@@ -412,17 +407,14 @@ export function AddItem({
   sponsorships,
 }: Pick<SharedProps, "partyId" | "court" | "sponsorships">) {
   const t = useMessages("registry");
-  const [state, action, pending] = useActionState<ActionState, FormData>(
-    addRegistryItemAction,
-    {},
-  );
+  const { state, pending, form } = useFormAction<ActionState>(addRegistryItemAction);
   return (
     <ItemFields
       key={state.at ?? 0}
       partyId={partyId}
       court={court}
       sponsorships={sponsorships}
-      formAction={action}
+      form={form}
       pending={pending}
       error={state.error}
       submitLabel={t.addSubmit}

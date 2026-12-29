@@ -12,6 +12,7 @@ import {
   markBoughtAction,
 } from "@/lib/registry/sponsor-actions";
 import { cartLink } from "@/lib/shopify/links";
+import { startPath } from "@/lib/site/start";
 
 export const dynamic = "force-dynamic";
 
@@ -136,7 +137,7 @@ export default async function ClaimPage({
           <h2 className="text-2xl">{t.sponsor.growTitle}</h2>
           <p className="mt-2 text-brand-text-light">{t.sponsor.growBody}</p>
           <p className="mt-4">
-            <Link href="/dashboard/parties/new" className={button.link}>
+            <Link href={startPath(locale)} className={button.link}>
               {t.sponsor.growLink}
             </Link>
           </p>

@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 
 import { button, field, Field, FormError } from "@/components/ui";
+import { useFormAction, type FormActionProps } from "@/components/use-form-action";
 import { useMessages } from "@/i18n/client";
 import type { ActionState } from "@/lib/parties/actions";
 import type {
@@ -33,10 +34,7 @@ export function CourtMemberForm({
   member,
   submitLabel,
 }: CourtMemberFormProps) {
-  const [state, formAction, pending] = useActionState<ActionState, FormData>(
-    action,
-    {},
-  );
+  const { state, pending, form } = useFormAction<ActionState>(action);
 
   /**
    * On the "add someone" form, remount the fields after each successful add so
@@ -49,7 +47,7 @@ export function CourtMemberForm({
   return (
     <Fields
       key={formKey}
-      formAction={formAction}
+      form={form}
       pending={pending}
       error={state.error}
       partyId={partyId}
@@ -62,7 +60,7 @@ export function CourtMemberForm({
 }
 
 interface FieldsProps {
-  formAction: (formData: FormData) => void;
+  form: FormActionProps;
   pending: boolean;
   error?: string;
   partyId: string;
@@ -73,7 +71,7 @@ interface FieldsProps {
 }
 
 function Fields({
-  formAction,
+  form,
   pending,
   error,
   partyId,
@@ -94,7 +92,7 @@ function Fields({
   const showCustomLabel = roleKey === "custom";
 
   return (
-    <form action={formAction} className="flex flex-col gap-4">
+    <form {...form} className="flex flex-col gap-4">
       <input type="hidden" name="partyId" value={partyId} />
       {member ? (
         <input type="hidden" name="memberId" value={member.id} />

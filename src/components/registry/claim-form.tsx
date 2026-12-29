@@ -1,8 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
-
 import { button, field, Field, FormError } from "@/components/ui";
+import { useFormAction } from "@/components/use-form-action";
 import { useMessages } from "@/i18n/client";
 import { claimAction, type SponsorState } from "@/lib/registry/sponsor-actions";
 
@@ -21,15 +20,12 @@ export function ClaimForm({
 }) {
   const t = useMessages("sponsor");
   const common = useMessages("common");
-  const [state, action, pending] = useActionState<SponsorState, FormData>(
-    claimAction,
-    {},
-  );
+  const { state, pending, form } = useFormAction<SponsorState>(claimAction);
   const note =
     kind === "in_person" ? t.personNote : kind === "link" ? t.linkNote : t.holdNote;
 
   return (
-    <form action={action} className="flex flex-col gap-5">
+    <form {...form} className="flex flex-col gap-5">
       <input type="hidden" name="token" value={token} />
       <input type="hidden" name="itemId" value={itemId} />
 

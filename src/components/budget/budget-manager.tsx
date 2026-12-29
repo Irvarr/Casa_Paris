@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 
 import { button, field, Field, FormError } from "@/components/ui";
+import { useFormAction } from "@/components/use-form-action";
 import { useLocale, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/define";
 import { formatDate, formatMoney } from "@/i18n/format";
@@ -31,12 +32,9 @@ export function BudgetTotal({
 }) {
   const t = useMessages("budget");
   const common = useMessages("common");
-  const [state, action, pending] = useActionState<ActionState, FormData>(
-    saveBudgetTotalAction,
-    {},
-  );
+  const { state, pending, form } = useFormAction<ActionState>(saveBudgetTotalAction);
   return (
-    <form action={action} className="flex flex-wrap items-end gap-3">
+    <form {...form} className="flex flex-wrap items-end gap-3">
       <input type="hidden" name="partyId" value={partyId} />
       <div className="grow sm:max-w-56">
         <Field id="total" label={t.totalLabel}>
@@ -187,14 +185,11 @@ export function BudgetForm({
 }) {
   const t = useMessages("budget");
   const common = useMessages("common");
-  const [state, action, pending] = useActionState<ActionState, FormData>(
-    async (previous, formData) => {
-      const next = await saveBudgetItemAction(previous, formData);
-      if (next.ok) onSaved?.();
-      return next;
-    },
-    {},
-  );
+  const { state, pending, form } = useFormAction<ActionState>(async (previous, formData) => {
+    const next = await saveBudgetItemAction(previous, formData);
+    if (next.ok) onSaved?.();
+    return next;
+  });
   const id = line?.id ?? "new";
 
   const amount = (name: "estimate" | "actual" | "paid", text: string, cents: number | null, hint?: string) => (
@@ -212,7 +207,7 @@ export function BudgetForm({
   );
 
   return (
-    <form key={line ? line.id : (state.at ?? 0)} action={action} className="flex flex-col gap-5">
+    <form key={line ? line.id : (state.at ?? 0)} {...form} className="flex flex-col gap-5">
       <input type="hidden" name="partyId" value={partyId} />
       {line ? <input type="hidden" name="itemId" value={line.id} /> : null}
       <div className="grid gap-5 sm:grid-cols-2">

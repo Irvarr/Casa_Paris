@@ -1,8 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
-
 import { button, field, Field, FormError, FormSuccess } from "@/components/ui";
+import { useFormAction } from "@/components/use-form-action";
 import { useMessages } from "@/i18n/client";
 import type { ActionState } from "@/lib/parties/actions";
 import {
@@ -21,12 +20,9 @@ export function RegistrySettings({
 }) {
   const t = useMessages("registry");
   const common = useMessages("common");
-  const [state, action, pending] = useActionState<ActionState, FormData>(
-    saveRegistrySettingsAction,
-    {},
-  );
+  const { state, pending, form } = useFormAction<ActionState>(saveRegistrySettingsAction);
   return (
-    <form action={action} className="flex flex-col gap-5">
+    <form {...form} className="flex flex-col gap-5">
       <input type="hidden" name="partyId" value={partyId} />
       <Field id="message" label={t.message} hint={t.messageHint}>
         <textarea
@@ -67,16 +63,13 @@ export function SponsorshipPicker({
   options: { key: string; label: string; sponsors: string[] }[];
 }) {
   const t = useMessages("registry");
-  const [state, action, pending] = useActionState<ActionState, FormData>(
-    addSponsorshipItemsAction,
-    {},
-  );
+  const { state, pending, form } = useFormAction<ActionState>(addSponsorshipItemsAction);
   if (options.length === 0) {
     return <p className="text-brand-text-light">{t.startAll}</p>;
   }
 
   return (
-    <form action={action} className="flex flex-col gap-5">
+    <form {...form} className="flex flex-col gap-5">
       <input type="hidden" name="partyId" value={partyId} />
       <ul className="grid gap-x-6 sm:grid-cols-2">
         {options.map((option) => (

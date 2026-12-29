@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 
 import { button, field, Field, FormError, FormSuccess, label } from "@/components/ui";
+import { useFormAction } from "@/components/use-form-action";
 import { useMessages } from "@/i18n/client";
 import type { ActionState } from "@/lib/parties/actions";
 import { saveSiteAction } from "@/lib/sites/actions";
@@ -26,14 +27,11 @@ export function SiteEditor(props: SiteEditorProps) {
   const common = useMessages("common");
   const [content, setContent] = useState(props.content);
   const [dirty, setDirty] = useState(false);
-  const [state, action, pending] = useActionState<ActionState, FormData>(
-    async (previous, formData) => {
-      const next = await saveSiteAction(previous, formData);
-      if (next.ok) setDirty(false);
-      return next;
-    },
-    {},
-  );
+  const { state, pending, form } = useFormAction<ActionState>(async (previous, formData) => {
+    const next = await saveSiteAction(previous, formData);
+    if (next.ok) setDirty(false);
+    return next;
+  });
 
   function edit(change: Partial<SiteContent>) {
     setContent((current) => ({ ...current, ...change }));
@@ -58,7 +56,7 @@ export function SiteEditor(props: SiteEditorProps) {
 
   return (
     <form
-      action={action}
+      {...form}
       onChange={() => setDirty(true)}
       className="flex flex-col gap-6"
     >

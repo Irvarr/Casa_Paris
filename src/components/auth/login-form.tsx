@@ -1,20 +1,16 @@
 "use client";
 
-import { useActionState } from "react";
-
 import { button, field, Field, FormError } from "@/components/ui";
+import { useFormAction } from "@/components/use-form-action";
 import { useMessages } from "@/i18n/client";
 import { requestLoginAction, type LoginState } from "@/lib/auth/actions";
 
 export function LoginForm({ next }: { next: string | null }) {
   const t = useMessages("auth");
-  const [state, action, pending] = useActionState<LoginState, FormData>(
-    requestLoginAction,
-    {},
-  );
+  const { state, pending, form } = useFormAction<LoginState>(requestLoginAction);
 
   return (
-    <form action={action} className="flex flex-col gap-4">
+    <form {...form} className="flex flex-col gap-4">
       {next ? <input type="hidden" name="next" value={next} /> : null}
       <Field id="email" label={t.email}>
         <input

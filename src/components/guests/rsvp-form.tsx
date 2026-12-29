@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 
 import { button, field, Field, FormError } from "@/components/ui";
+import { useFormAction } from "@/components/use-form-action";
 import { useLocale, useMessages } from "@/i18n/client";
 import { fmt, plural } from "@/i18n/define";
 import { submitRsvpAction, type RsvpState } from "@/lib/guests/rsvp-actions";
@@ -24,10 +25,7 @@ const choices = ["yes", "maybe", "no"] as const;
 export function RsvpForm({ inviteToken, maxPlusOnes, current }: RsvpFormProps) {
   const t = useMessages("rsvp");
   const locale = useLocale();
-  const [state, formAction, pending] = useActionState<RsvpState, FormData>(
-    submitRsvpAction,
-    {},
-  );
+  const { state, pending, form } = useFormAction<RsvpState>(submitRsvpAction);
   const [status, setStatus] = useState<string>(
     current.rsvpStatus === "pending" ? "" : current.rsvpStatus,
   );
@@ -36,7 +34,7 @@ export function RsvpForm({ inviteToken, maxPlusOnes, current }: RsvpFormProps) {
   const showPlusOnes = status === "yes" && maxPlusOnes > 0;
 
   return (
-    <form action={formAction} className="flex flex-col gap-6">
+    <form {...form} className="flex flex-col gap-6">
       <input type="hidden" name="inviteToken" value={inviteToken} />
 
       <fieldset>
