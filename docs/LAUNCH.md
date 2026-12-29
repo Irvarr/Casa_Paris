@@ -5,9 +5,10 @@ can come after.
 
 `/admin` has a Setup list that shows what's still missing.
 
-## 1. Put a private version online
+## 1. Put a test version online
 
-You can do this without a domain, and without installing anything on your computer.
+You can do this without a domain, and without installing anything on your computer. Anyone
+with the address can look at it, but only you can sign in.
 
 1. **Hosting.** In [Vercel](https://vercel.com), sign in with GitHub, import the
    repository and deploy it. The first version has empty pages, because it has no
