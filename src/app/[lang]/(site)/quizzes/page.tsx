@@ -4,7 +4,7 @@ import { card } from "@/components/ui";
 import { Link } from "@/i18n/client";
 import { plural } from "@/i18n/define";
 import { getI18n } from "@/i18n/server";
-import { listPublishedQuizzes } from "@/lib/quiz/queries";
+import { hasPublishedQuizzes, listPublishedQuizzes } from "@/lib/quiz/queries";
 import { pageMetadata } from "@/lib/seo/metadata";
 
 /** Publishing revalidates this page directly; the timer is a safety net. */
@@ -12,12 +12,16 @@ export const revalidate = 300;
 
 export async function generateMetadata(): Promise<Metadata> {
   const { locale, t } = await getI18n();
-  return pageMetadata({
+  const metadata = pageMetadata({
     locale,
     path: "/quizzes",
     title: t.quiz.listTitle,
     description: t.quiz.listDescription,
   });
+  // An empty list isn't worth finding.
+  return (await hasPublishedQuizzes(locale))
+    ? metadata
+    : { ...metadata, robots: { index: false } };
 }
 
 export default async function QuizzesPage() {
