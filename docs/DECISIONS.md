@@ -18,3 +18,21 @@ you would be giving up.
 | Sign-in without an email provider only works on localhost | Before, a live site with no `RESEND_API_KEY` would have shown anyone's sign-in link on screen |
 | Sign-in is rate limited per visitor and per address | Stops someone flooding another person's inbox. IP addresses are stored only as keyed hashes |
 | Quizzes in Spanish are separate quizzes linked by a translation key | Quiz content stays pure data, and each language can be edited and published alone |
+
+## R1. Registry and padrinos
+
+| Decision | Why |
+|---|---|
+| Three kinds of item: shop product, link to another store, in person | Most padrinos pay a vendor directly (salón, DJ, cake), so the registry is useful before the shop sells anything |
+| Checkout happens on Shopify through a cart link; payment is confirmed by a signed webhook | No card data here. The sponsor's word is never enough to mark a shop gift paid |
+| Choosing an item and counting it are one database statement | Two padrinos can't both take the tiara. Tested with 25 simultaneous connections |
+| Unpaid items are held 24 hours, then reopen by themselves | Long enough to ask a spouse, short enough that nothing is stuck |
+| If a payment arrives after the hold ended and someone else took the item, it is kept and flagged | Real money was spent; the owner has to know rather than have it vanish |
+| "Quantity" on an in-person item means how many padrinos share it, and the price is split | Several padrinos sharing the pastel or the vestido is normal |
+| Sponsors don't need an account. Their claim page is a private link | An abuela on WhatsApp shouldn't have to sign up |
+| Delivery details appear only after someone chooses an item, with a warning not to post a home address | The honoree is usually a minor, and the link gets forwarded |
+| Sponsor messages and names are visible to the owner only | Same reason |
+| Products are matched to padrino roles through Shopify collections named `padrinos-tiara`, `padrinos-ultima-muneca`, … | Reading product tags needs an extra Shopify token; collections don't |
+| A sync that returns zero products never empties the shop | That is nearly always a token mistake, not a store that stopped selling |
+| Gowns aren't suggested as a sponsorable shop product | Sizing, lead time and returns make them a poor drop-ship gift |
+| Affiliate links to other stores are not added | They need programme sign-up and disclosures. Worth revisiting once there is traffic |

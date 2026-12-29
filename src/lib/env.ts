@@ -44,6 +44,21 @@ export const serverEnv = {
   get emailListId() {
     return process.env.EMAIL_LIST_ID;
   },
+  /** e.g. "casa-paris.myshopify.com". Unset means the shop is off. */
+  get shopifyDomain() {
+    const raw = process.env.SHOPIFY_STORE_DOMAIN?.trim();
+    return raw ? raw.replace(/^https?:\/\//, "").replace(/\/.*$/, "") : undefined;
+  },
+  get shopifyStorefrontToken() {
+    return process.env.SHOPIFY_STOREFRONT_TOKEN || undefined;
+  },
+  get shopifyWebhookSecret() {
+    return process.env.SHOPIFY_WEBHOOK_SECRET || undefined;
+  },
+  /** Protects scheduled jobs. Vercel Cron sends it as a bearer token. */
+  get cronSecret() {
+    return process.env.CRON_SECRET || undefined;
+  },
   get posthogKey() {
     return process.env.NEXT_PUBLIC_POSTHOG_KEY;
   },

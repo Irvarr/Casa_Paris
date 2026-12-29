@@ -4,4 +4,6 @@ export * from "./quiz";
 export * from "./party";
 export * from "./rsvp";
 export * from "./checklist";
+export * from "./shop";
+export * from "./registry";
 export * from "./system";

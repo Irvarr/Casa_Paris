@@ -11,7 +11,9 @@ import { home } from "./home";
 import { nav } from "./nav";
 import { party } from "./party";
 import { quiz } from "./quiz";
+import { registry } from "./registry";
 import { rsvp } from "./rsvp";
+import { sponsor } from "./sponsor";
 
 const namespaces = {
   auth,
@@ -25,7 +27,9 @@ const namespaces = {
   nav,
   party,
   quiz,
+  registry,
   rsvp,
+  sponsor,
 };
 
 type Namespaces = typeof namespaces;

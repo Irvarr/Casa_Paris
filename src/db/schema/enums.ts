@@ -32,3 +32,18 @@ export const roleCategoryEnum = pgEnum("role_category", [
 ]);
 
 export const localeEnum = pgEnum("locale", ["en", "es"]);
+
+/** How a sponsor fulfils an item: our store, someone else's, or in person. */
+export const registryItemKindEnum = pgEnum("registry_item_kind", [
+  "product",
+  "link",
+  "in_person",
+]);
+
+export const claimStatusEnum = pgEnum("claim_status", [
+  "reserved",
+  "confirmed",
+  "purchased",
+  "released",
+  "expired",
+]);

@@ -13,6 +13,11 @@ import {
 } from "@/lib/checklists/queries";
 import { listGuests, summarize } from "@/lib/guests/queries";
 import { listCourtMembers } from "@/lib/parties/queries";
+import {
+  listActiveClaims,
+  listRegistryItems,
+  summarizeRegistry,
+} from "@/lib/registry/queries";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();
@@ -40,16 +45,32 @@ export default async function PartyPage({
 }: PageProps<"/[lang]/dashboard/parties/[partyId]">) {
   const { party, locale, t } = await requirePartyPage(params);
 
-  const [court, guests, tasks] = await Promise.all([
+  const [court, guests, tasks, items] = await Promise.all([
     listCourtMembers(party.id),
     listGuests(party.id),
     listChecklistTasks(party.id),
+    listRegistryItems(party.id, locale),
   ]);
+  const gifts = summarizeRegistry(items, await listActiveClaims(party.id));
   const rsvp = summarize(guests);
   const progress = summarizeChecklist(tasks);
   const base = `/dashboard/parties/${party.id}`;
 
   const sections = [
+    {
+      href: `${base}/registry`,
+      title:
+        party.eventType === "quinceanera"
+          ? t.registry.titleQuince
+          : t.registry.titleWedding,
+      status:
+        gifts.total === 0
+          ? t.party.noRegistry
+          : fmt(t.party.registryLine, {
+              covered: gifts.covered,
+              total: gifts.total,
+            }),
+    },
     {
       href: `${base}/court`,
       title: t.party.courtTitle,
