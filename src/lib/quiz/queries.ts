@@ -26,6 +26,7 @@ export interface QuizSummary {
   subtitle: string | null;
   coverImageUrl: string | null;
   questionCount: number;
+  translationKey: string | null;
 }
 
 /** Published quizzes only — drafts are never reachable from a public route. */
@@ -42,6 +43,7 @@ export async function listPublishedQuizzes(
       title: quizzes.title,
       subtitle: quizzes.subtitle,
       coverImageUrl: quizzes.coverImageUrl,
+      translationKey: quizzes.translationKey,
       content: quizVersions.content,
     })
     .from(quizzes)
@@ -65,6 +67,7 @@ export async function listPublishedQuizzes(
     subtitle: row.subtitle,
     coverImageUrl: row.coverImageUrl,
     questionCount: parseQuizContent(row.content).questions.length,
+    translationKey: row.translationKey,
   }));
 }
 

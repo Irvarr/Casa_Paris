@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { quizResponses, quizVersions, quizzes } from "@/db/schema";
-import { quizSeeder } from "@/db/seed/quizzes";
+import { quizSeeder, seedQuizzes } from "@/db/seed/quizzes";
 import type { Db } from "@/db/seed/types";
 import { createTestDb } from "@/test/db";
 
@@ -41,19 +41,18 @@ describe("migrations", () => {
 });
 
 describe("quiz seeder", () => {
-  it("seeds both quizzes as drafts", async () => {
+  it("seeds every quiz as a draft", async () => {
     await quizSeeder.run(db);
 
     const rows = await db
       .select({ slug: quizzes.slug, status: quizzes.status })
       .from(quizzes);
 
-    expect(rows).toHaveLength(2);
+    expect(rows).toHaveLength(seedQuizzes.length);
     expect(rows.every((r) => r.status === "draft")).toBe(true);
-    expect(rows.map((r) => r.slug).sort()).toEqual([
-      "dress-style",
-      "veil-style",
-    ]);
+    expect(rows.map((r) => r.slug).sort()).toEqual(
+      seedQuizzes.map((quiz) => quiz.slug).sort(),
+    );
   });
 
   it("is idempotent", async () => {
@@ -61,10 +60,10 @@ describe("quiz seeder", () => {
     await quizSeeder.run(db);
 
     const rows = await db.select({ id: quizzes.id }).from(quizzes);
-    expect(rows).toHaveLength(2);
+    expect(rows).toHaveLength(seedQuizzes.length);
 
     const versions = await db.select({ id: quizVersions.id }).from(quizVersions);
-    expect(versions).toHaveLength(2);
+    expect(versions).toHaveLength(seedQuizzes.length);
   });
 });
 

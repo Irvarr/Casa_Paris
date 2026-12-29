@@ -59,6 +59,10 @@ export const serverEnv = {
   get cronSecret() {
     return process.env.CRON_SECRET || undefined;
   },
+  /** Lets a content tool submit drafts. Unset means the content API is off. */
+  get contentApiToken() {
+    return process.env.CONTENT_API_TOKEN || undefined;
+  },
   get posthogKey() {
     return process.env.NEXT_PUBLIC_POSTHOG_KEY;
   },

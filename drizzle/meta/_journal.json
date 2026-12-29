@@ -50,6 +50,13 @@
       "when": 1798532227648,
       "tag": "0006_planning_drafts",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798532732979,
+      "tag": "0007_articles",
+      "breakpoints": true
     }
   ]
 }

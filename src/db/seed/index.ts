@@ -1,6 +1,7 @@
 import "../load-env";
 
 import { getDb } from "@/db";
+import { articleSeeder } from "./articles";
 import { checklistSeeder } from "./checklists";
 import { quizSeeder } from "./quizzes";
 import { roleSeeder } from "./roles";
@@ -12,7 +13,7 @@ import type { Seeder } from "./types";
  * Every seeder must be idempotent — `npm run db:seed` is expected to be safe to
  * re-run against an existing database.
  */
-const seeders: Seeder[] = [quizSeeder, roleSeeder, checklistSeeder];
+const seeders: Seeder[] = [quizSeeder, roleSeeder, checklistSeeder, articleSeeder];
 
 async function main() {
   const db = getDb();

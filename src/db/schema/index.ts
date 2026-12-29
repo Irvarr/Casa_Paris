@@ -10,4 +10,5 @@ export * from "./site";
 export * from "./budget";
 export * from "./seating";
 export * from "./planning";
+export * from "./article";
 export * from "./system";

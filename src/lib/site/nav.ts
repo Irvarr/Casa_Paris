@@ -1,5 +1,6 @@
 import type { Locale } from "@/i18n/config";
 import type { Messages } from "@/i18n/messages";
+import { hasArticles } from "@/lib/articles/queries";
 import { hasPublishedQuizzes } from "@/lib/quiz/queries";
 import { hasProducts } from "@/lib/shop/queries";
 
@@ -13,10 +14,15 @@ export async function navLinks(
   locale: Locale,
   t: Messages["nav"],
 ): Promise<NavLink[]> {
-  const [products, quizzes] = await Promise.all([hasProducts(), hasPublishedQuizzes(locale)]);
+  const [products, articles, quizzes] = await Promise.all([
+    hasProducts(),
+    hasArticles(locale),
+    hasPublishedQuizzes(locale),
+  ]);
   return [
     { href: "/tools", label: t.tools },
     products && { href: "/shop", label: t.shop },
+    articles && { href: "/guides", label: t.guides },
     quizzes && { href: "/quizzes", label: t.quizzes },
   ].filter((link) => link !== false);
 }

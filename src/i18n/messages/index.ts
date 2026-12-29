@@ -9,6 +9,7 @@ import { email } from "./email";
 import { errors } from "./errors";
 import { event } from "./event";
 import { guests } from "./guests";
+import { guides } from "./guides";
 import { home } from "./home";
 import { nav } from "./nav";
 import { party } from "./party";
@@ -31,6 +32,7 @@ const namespaces = {
   errors,
   event,
   guests,
+  guides,
   home,
   nav,
   party,

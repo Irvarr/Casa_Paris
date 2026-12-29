@@ -73,3 +73,18 @@ you would be giving up.
 | Quiz results point at a shop collection by name, in the quiz's own data | A quiz can be written before the shop is stocked, and shows nothing until it is |
 | Added four padrino traditions: toast and favors for both events, rings and bouquet for weddings | Common, and easy to sell |
 | Supplier names from Shopify are never shown | Families buy from Casa Paris; the supplier is an internal detail |
+
+## R6. Guides, search and AI discovery
+
+| Decision | Why |
+|---|---|
+| Every guide has a draft and a live copy. The content API can only write drafts | The content machine can run every day without being able to change a public page |
+| Each guide opens with a short, complete answer | It's what Google snippets and AI assistants quote, and what a rushed parent needs |
+| Eight starter guides and a quinceañera quiz, each in both languages, all saved as drafts | You decide what carries the brand's name |
+| No prices or statistics without a linked source. A test enforces it for the starter guides | Made-up numbers are the fastest way to lose trust and ranking |
+| Spanish guides are written for Spanish searches with their own addresses, not translated word for word | People search "padrinos de quinceañera", not a translation of the English title |
+| AI crawlers are allowed on public pages and named in `robots.txt` to stay off guest pages | Being quoted is a goal; families' pages are not content |
+| Guest pages use `noindex`, not a search-engine block | A blocked page can still be listed by address, and WhatsApp couldn't show a preview |
+| `llms.txt` plus a plain-text copy of every guide | Cheap to provide and easy for assistants to read |
+| Article text allows only bold, italic and safe links | Content from a tool must never be able to inject code |
+| Empty sections stay out of the sitemap and menu | Thin pages hurt the pages that are good |

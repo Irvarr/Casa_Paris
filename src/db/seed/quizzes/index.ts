@@ -1,22 +1,28 @@
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 
 import { quizVersions, quizzes } from "@/db/schema";
 import { parseQuizContent, type QuizContent } from "@/lib/quiz/schema";
 import type { Seeder } from "../types";
 
 import { dressStyleContent } from "./dress-style";
+import { quinceStyleContent, quinceStyleSpanish } from "./quince-style";
 import { veilStyleContent } from "./veil-style";
+import { dressStyleSpanish, veilStyleSpanish } from "./wedding-spanish";
 
 interface SeedQuiz {
   slug: string;
+  locale: "en" | "es";
+  translationKey: string;
   title: string;
   subtitle: string;
   content: QuizContent;
 }
 
-const seedQuizzes: SeedQuiz[] = [
+export const seedQuizzes: SeedQuiz[] = [
   {
     slug: "dress-style",
+    locale: "en",
+    translationKey: "dress-style",
     title: "Find Your Dream Wedding Dress Style",
     subtitle:
       "Answer a few questions and we'll match you with the silhouette that's made for you.",
@@ -24,9 +30,43 @@ const seedQuizzes: SeedQuiz[] = [
   },
   {
     slug: "veil-style",
+    locale: "en",
+    translationKey: "veil-style",
     title: "Which Veil Style Is Meant for You?",
     subtitle: "Three questions. One perfect veil. Let's find yours.",
     content: veilStyleContent,
+  },
+  {
+    slug: "estilo-de-vestido-de-novia",
+    locale: "es",
+    translationKey: "dress-style",
+    title: "¿Cuál es tu estilo de vestido de novia?",
+    subtitle: "Contesta unas preguntas y te decimos qué silueta va contigo.",
+    content: dressStyleSpanish,
+  },
+  {
+    slug: "estilo-de-velo",
+    locale: "es",
+    translationKey: "veil-style",
+    title: "¿Qué velo va contigo?",
+    subtitle: "Tres preguntas para encontrar el tuyo.",
+    content: veilStyleSpanish,
+  },
+  {
+    slug: "quinceanera-style",
+    locale: "en",
+    translationKey: "quinceanera-style",
+    title: "What's Your Quinceañera Style?",
+    subtitle: "Royal, garden, charra or modern? Six questions to find your theme.",
+    content: quinceStyleContent,
+  },
+  {
+    slug: "estilo-de-quinceanera",
+    locale: "es",
+    translationKey: "quinceanera-style",
+    title: "¿Cuál es tu estilo de quinceañera?",
+    subtitle: "¿Real, de jardín, charra o moderna? Seis preguntas para encontrar tu tema.",
+    content: quinceStyleSpanish,
   },
 ];
 
@@ -51,12 +91,21 @@ export const quizSeeder: Seeder = {
         .where(eq(quizzes.slug, quiz.slug))
         .limit(1);
 
-      if (existing.length > 0) continue;
+      if (existing.length > 0) {
+        // Links quizzes seeded before translations existed; edits are kept.
+        await db
+          .update(quizzes)
+          .set({ translationKey: quiz.translationKey })
+          .where(and(eq(quizzes.id, existing[0].id), isNull(quizzes.translationKey)));
+        continue;
+      }
 
       const [inserted] = await db
         .insert(quizzes)
         .values({
           slug: quiz.slug,
+          locale: quiz.locale,
+          translationKey: quiz.translationKey,
           title: quiz.title,
           subtitle: quiz.subtitle,
           status: "draft",

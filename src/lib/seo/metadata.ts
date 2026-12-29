@@ -16,6 +16,8 @@ interface PageMetadataInput {
    */
   alternates?: Partial<Record<Locale, string>>;
   type?: "website" | "article";
+  /** Path of a Markdown copy, for tools that prefer text. */
+  markdownPath?: string;
   /** Skips the "· Casa Paris" suffix for titles that already name the brand. */
   absoluteTitle?: boolean;
 }
@@ -45,7 +47,13 @@ export function pageMetadata(input: PageMetadataInput): Metadata {
   return {
     title: input.absoluteTitle ? { absolute: title } : title,
     description,
-    alternates: { canonical: url, languages },
+    alternates: {
+      canonical: url,
+      languages,
+      types: input.markdownPath
+        ? { "text/markdown": absoluteUrl(localePath(locale, input.markdownPath)) }
+        : undefined,
+    },
     openGraph: {
       title,
       description,

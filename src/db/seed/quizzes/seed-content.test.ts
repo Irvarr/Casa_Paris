@@ -3,13 +3,20 @@ import { describe, expect, it } from "vitest";
 import { scoreQuiz } from "@/lib/quiz/scoring";
 import { safeParseQuizContent } from "@/lib/quiz/schema";
 
-import { dressStyleContent } from "./dress-style";
-import { veilStyleContent } from "./veil-style";
+import { seedQuizzes } from "./index";
 
-const seeded = [
-  ["dress-style", dressStyleContent],
-  ["veil-style", veilStyleContent],
-] as const;
+const seeded = seedQuizzes.map((quiz) => [quiz.slug, quiz.content] as const);
+
+it("has every quiz in both languages, under its own address", () => {
+  const keys = new Set(seedQuizzes.map((quiz) => quiz.translationKey));
+  for (const key of keys) {
+    const locales = seedQuizzes
+      .filter((quiz) => quiz.translationKey === key)
+      .map((quiz) => quiz.locale);
+    expect(locales.sort(), key).toEqual(["en", "es"]);
+  }
+  expect(new Set(seedQuizzes.map((quiz) => quiz.slug)).size).toBe(seedQuizzes.length);
+});
 
 describe.each(seeded)("seeded quiz: %s", (_slug, content) => {
   it("satisfies the content schema", () => {
