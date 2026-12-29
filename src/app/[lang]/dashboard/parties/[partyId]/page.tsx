@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { Link } from "@/i18n/client";
 import type { Locale } from "@/i18n/config";
 import { fmt, plural } from "@/i18n/define";
-import { daysUntil, formatDate } from "@/i18n/format";
+import { daysUntil, formatDate, formatMoney } from "@/i18n/format";
 import type { Messages } from "@/i18n/messages";
 import { getI18n } from "@/i18n/server";
 import { requirePartyPage } from "@/lib/auth/require";
@@ -13,6 +13,9 @@ import {
 } from "@/lib/checklists/queries";
 import { listGuests, summarize } from "@/lib/guests/queries";
 import { listCourtMembers } from "@/lib/parties/queries";
+import { listBudget, summarizeBudget } from "@/lib/budget/queries";
+import { planSeating } from "@/lib/seating/plan";
+import { listSeating } from "@/lib/seating/queries";
 import { getSiteStatus } from "@/lib/sites/queries";
 import {
   listActiveClaims,
@@ -43,13 +46,17 @@ export default async function PartyPage({
 }: PageProps<"/[lang]/dashboard/parties/[partyId]">) {
   const { party, locale, t } = await requirePartyPage(params);
 
-  const [court, guests, tasks, items, site] = await Promise.all([
+  const [court, guests, tasks, items, site, lines, seating] = await Promise.all([
     listCourtMembers(party.id),
     listGuests(party.id),
     listChecklistTasks(party.id),
     listRegistryItems(party.id, locale),
     getSiteStatus(party.id),
+    listBudget(party.id),
+    listSeating(party.id),
   ]);
+  const budget = summarizeBudget(lines);
+  const plan = planSeating(seating.tables, seating.guests);
   const gifts = summarizeRegistry(items, await listActiveClaims(party.id));
   const rsvp = summarize(guests);
   const progress = summarizeChecklist(tasks);
@@ -92,6 +99,28 @@ export default async function PartyPage({
           : fmt(t.party.guestsLine, {
               attending: rsvp.attending,
               pending: rsvp.pending,
+            }),
+    },
+    {
+      href: `${base}/budget`,
+      title: t.party.budgetTitle,
+      status:
+        budget.costCents === 0
+          ? t.party.noBudget
+          : fmt(t.party.budgetLine, {
+              left: formatMoney(budget.leftCents, locale),
+              cost: formatMoney(budget.costCents, locale),
+            }),
+    },
+    {
+      href: `${base}/seating`,
+      title: t.party.seatingTitle,
+      status:
+        plan.tables.length === 0
+          ? t.party.noSeating
+          : fmt(t.party.seatingLine, {
+              seated: plan.seated,
+              needed: plan.chairsNeeded,
             }),
     },
     {
@@ -142,7 +171,7 @@ export default async function PartyPage({
           .join(" · ")}
       </p>
 
-      <ul className="mt-10 grid gap-4 sm:grid-cols-2">
+      <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {sections.map((section) => (
           <li key={section.href}>
             <Link

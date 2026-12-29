@@ -29,6 +29,8 @@ export const parties = pgTable(
     /** Unguessable token for the generic "anyone with the link" RSVP flow. */
     inviteToken: text("invite_token").notNull().unique(),
     notes: text("notes"),
+    /** The most the family wants to spend. Null until they set it. */
+    budgetCents: integer("budget_cents"),
     /** Language guests and sponsors see, independent of the owner's own. */
     locale: localeEnum("locale").notNull().default("en"),
     createdAt: timestamp("created_at", { withTimezone: true })

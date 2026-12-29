@@ -1,6 +1,7 @@
 import type { Locale } from "../config";
 
 import { auth } from "./auth";
+import { budget } from "./budget";
 import { checklist } from "./checklist";
 import { common } from "./common";
 import { court } from "./court";
@@ -14,11 +15,13 @@ import { party } from "./party";
 import { quiz } from "./quiz";
 import { registry } from "./registry";
 import { rsvp } from "./rsvp";
+import { seating } from "./seating";
 import { site } from "./site";
 import { sponsor } from "./sponsor";
 
 const namespaces = {
   auth,
+  budget,
   checklist,
   common,
   court,
@@ -32,6 +35,7 @@ const namespaces = {
   quiz,
   registry,
   rsvp,
+  seating,
   site,
   sponsor,
 };

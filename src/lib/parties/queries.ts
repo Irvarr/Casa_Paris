@@ -34,6 +34,7 @@ export interface Party {
   eventLocation: string | null;
   notes: string | null;
   locale: Locale;
+  budgetCents: number | null;
 }
 
 export interface CourtMember {
@@ -111,6 +112,7 @@ export async function getOwnedParty(
       eventLocation: parties.eventLocation,
       notes: parties.notes,
       locale: parties.locale,
+      budgetCents: parties.budgetCents,
     })
     .from(parties)
     .where(

@@ -26,7 +26,7 @@ export function LanguageSwitch() {
     if (links.length === 0) {
       // Keeps a guest's own token when an event page switches language.
       const { search } = window.location;
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- same as below.
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- the query and hreflang tags exist only in the browser.
       if (search) setDeclared({ at: pathname, path: fallback + search });
       return;
     }

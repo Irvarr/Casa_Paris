@@ -47,3 +47,14 @@ you would be giving up.
 | Passcodes are stored readable, not hashed | The owner needs to look it up to tell guests. It guards an invitation, not an account |
 | Six color themes, checked by a test for readable contrast. No photo uploads yet | Uploads need a paid storage account, and photos of minors need moderation rules first |
 | Analytics never receives RSVP, registry or event links, and ignores clicks on those pages | Those links are the only thing protecting guests' information |
+
+## R4. Budget and seating
+
+| Decision | Why |
+|---|---|
+| A budget line can be tied to a registry item, and what padrinos promised comes off what the family owes | This is the part a generic wedding budget gets wrong for a quince |
+| Only confirmed or paid gifts count. Unpaid checkout holds don't | A hold can expire, and the family shouldn't plan around it |
+| Starting percentages are our own planning defaults, labelled as a starting point | They aren't survey data and must never be presented as an average |
+| Guests who haven't replied hold every seat they were offered | Running out of chairs is worse than having spares |
+| A table can go over capacity with a warning | Families often add a chair; blocking it would be annoying |
+| A guest and their plus-ones move together | Simpler to use, and right almost every time |

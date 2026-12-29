@@ -36,6 +36,13 @@
       "when": 1798531669534,
       "tag": "0004_event_sites",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798531861931,
+      "tag": "0005_budget_seating",
+      "breakpoints": true
     }
   ]
 }

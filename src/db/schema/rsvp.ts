@@ -11,6 +11,7 @@ import {
 
 import { inviteStatusEnum, rsvpStatusEnum } from "./enums";
 import { parties } from "./party";
+import { seatingTables } from "./seating";
 
 /**
  * Guest list. Entirely separate from `courtMembers` — a court member who is
@@ -43,6 +44,10 @@ export const guests = pgTable(
     message: text("message"),
     invitedAt: timestamp("invited_at", { withTimezone: true }),
     respondedAt: timestamp("responded_at", { withTimezone: true }),
+    /** A guest and their plus-ones always sit together. */
+    seatingTableId: uuid("seating_table_id").references(() => seatingTables.id, {
+      onDelete: "set null",
+    }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
