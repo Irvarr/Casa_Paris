@@ -6,15 +6,22 @@ import { users, verificationTokens } from "@/db/schema";
 import { sendEmail } from "@/lib/email/resend";
 import { magicLinkEmail } from "@/lib/email/templates/magic-link";
 import { localePath, type Locale } from "@/i18n/config";
-import { absoluteUrl, publicEnv } from "@/lib/env";
+import { absoluteUrl } from "@/lib/env";
 import { generateSecretToken, hashToken } from "@/lib/tokens";
 
 /** Short-lived: a login link sitting in an inbox is a standing key. */
 const TOKEN_TTL_MS = 15 * 60 * 1000;
 
-/** Local development only: the site must be running on this machine. */
-function allowsOnScreenLinks(): boolean {
-  const { hostname } = new URL(publicEnv.appUrl);
+/**
+ * Local use only, because showing the link lets anyone sign in as anyone. A
+ * production site must say it's on localhost: a live one that forgot to set its
+ * address must not count.
+ */
+export function allowsOnScreenLinks(env: Partial<NodeJS.ProcessEnv>): boolean {
+  if (env.VERCEL) return false;
+  const address = env.NEXT_PUBLIC_APP_URL;
+  if (!address) return env.NODE_ENV !== "production";
+  const { hostname } = new URL(address);
   return hostname === "localhost" || hostname === "127.0.0.1";
 }
 
@@ -42,7 +49,7 @@ export async function requestMagicLink(
 
   // Showing the link on screen would let anyone sign in as anyone, so a live
   // site without email refuses sign-in instead.
-  if (!canSendEmail && !allowsOnScreenLinks()) {
+  if (!canSendEmail && !allowsOnScreenLinks(process.env)) {
     console.error("Sign-in refused: RESEND_API_KEY is not set.");
     return { ok: false, error: "email not configured" };
   }

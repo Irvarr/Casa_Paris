@@ -5,32 +5,45 @@ can come after.
 
 `/admin` has a Setup list that shows what's still missing.
 
-## 1. Put the site online
+## 1. Put a private version online
 
-1. **Database.** Create a Postgres database at [Neon](https://neon.tech) or
-   [Supabase](https://supabase.com) and copy its connection string.
-2. **Hosting.** The project is set up for [Vercel](https://vercel.com): import the
-   GitHub repository and add the variables from `.env.example`. A shop needs a plan that
-   allows commercial use, so check Vercel's terms before choosing the free one.
-3. **Domain.** Connect it in Vercel, set `NEXT_PUBLIC_APP_URL` to it, and redeploy.
-4. **Tables and starter content.** From a computer with the project, and
-   `DATABASE_URL` in `.env.local` pointing at the new database:
+You can do this without a domain, and without installing anything on your computer.
+
+1. **Hosting.** In [Vercel](https://vercel.com), sign in with GitHub, import the
+   repository and deploy it. The first version has empty pages, because it has no
+   database yet. The free plan is for non-commercial use, so move to a paid plan before
+   you sell anything.
+2. **Database.** In the project's **Storage** tab, create a Neon database and connect it
+   to the project. That fills in `DATABASE_URL`.
+3. **Email.** Create a [Resend](https://resend.com) account using the address you'll sign
+   in with, and make an API key. Until you verify a domain, it can only email you.
+4. **Settings.** Under **Settings → Environment Variables**, add:
+
+   | Name | Value |
+   |---|---|
+   | `NEXT_PUBLIC_APP_URL` | The address Vercel gave you, starting with `https://`, no slash at the end |
+   | `AUTH_SECRET` | A long random password, 40 characters or more |
+   | `RESEND_API_KEY` | The key from Resend |
+   | `ADMIN_EMAILS` | The address you'll sign in with |
+
+5. **Tables and starter content.** Change the **Build Command** in the project's build
+   settings to this. It's safe to run every time: it adds what's missing and never
+   overwrites your guides or quizzes.
    ```bash
-   npm install
-   npm run db:migrate
-   npm run db:seed
+   if [ "$VERCEL_ENV" = production ]; then npm run db:migrate && npm run db:seed; fi && npm run build
    ```
-   Run `db:migrate` again after any update that adds a file to `drizzle/`.
+6. **Redeploy**, then sign in and open `/admin`.
 
-## 2. Turn on email
+## 2. Use your own domain
 
-Nobody can sign in without this, including you.
+Nobody but you can sign in until this is done.
 
-1. Create a [Resend](https://resend.com) account and verify your domain.
-2. Set `RESEND_API_KEY` and `EMAIL_FROM`.
+1. Connect the domain in Vercel, and change `NEXT_PUBLIC_APP_URL` to it.
+2. Verify the same domain in Resend, and set `EMAIL_FROM` to an address on it, such as
+   `Casa Paris <hello@your-domain.com>`.
 3. Add a Resend webhook to `https://your-domain/api/webhooks/resend` and set
-   `RESEND_WEBHOOK_SECRET`.
-4. Set `ADMIN_EMAILS` to your own address, redeploy, and sign in at `/admin`.
+   `RESEND_WEBHOOK_SECRET`. It shows which invitations bounced.
+4. Redeploy. Settings only take effect on the next deploy.
 
 ## 3. Review and publish
 

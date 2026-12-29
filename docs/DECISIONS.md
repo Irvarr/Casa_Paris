@@ -131,3 +131,5 @@ order that didn't match what was claimed could leave a gift wrongly "Paid".
 | Signing in takes a click on our page after opening the email link | Some inbox scanners open links, which used them up. It also stops someone being signed in to an account that isn't theirs |
 | Passcodes need 6 characters | A 4-digit code could be guessed in under a day |
 | A shared quiz result can't have its email replaced | Result links are meant to be passed around |
+| The sign-in page never shows a link on screen on a live site, even with settings missing | A site deployed before its address and email were set would have let anyone sign in as anyone |
+| Vercel sets up the database tables on each production deploy | No commands to run on your own computer. A failed update stops the deploy, so the old site stays up |
