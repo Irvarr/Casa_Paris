@@ -3,10 +3,14 @@ import type { ReactNode } from "react";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
 import { getI18n } from "@/i18n/server";
+import { navLinks } from "@/lib/site/nav";
+
+/** The menu depends on what's published, so no page is frozen at build time. */
+export const revalidate = 3600;
 
 export default async function SiteLayout({ children }: { children: ReactNode }) {
-  const { t } = await getI18n();
-  const links = [{ href: "/quizzes", label: t.nav.quizzes }];
+  const { locale, t } = await getI18n();
+  const links = await navLinks(locale, t.nav);
 
   return (
     <>

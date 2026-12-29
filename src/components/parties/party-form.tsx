@@ -15,6 +15,8 @@ interface PartyFormProps {
   action: PartyAction;
   submitLabel: string;
   partyId?: string;
+  /** Token of work saved from a free tool. */
+  draft?: string;
   defaults?: {
     name?: string;
     eventType?: string;
@@ -32,6 +34,7 @@ export function PartyForm({
   action,
   submitLabel,
   partyId,
+  draft,
   defaults,
 }: PartyFormProps) {
   const t = useMessages("party");
@@ -45,6 +48,7 @@ export function PartyForm({
   return (
     <form action={formAction} className="flex flex-col gap-6">
       {partyId ? <input type="hidden" name="partyId" value={partyId} /> : null}
+      {draft ? <input type="hidden" name="draft" value={draft} /> : null}
 
       <fieldset>
         <legend className={label}>{t.eventType}</legend>

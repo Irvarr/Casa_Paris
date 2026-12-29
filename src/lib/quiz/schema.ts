@@ -68,6 +68,11 @@ export const quizOutcomeSchema = z.object({
   /** Which archetypes resolve to this outcome. Must be non-empty. */
   archetypeKeys: z.array(keySchema).min(1),
   links: z.array(outcomeLinkSchema).default([]),
+  /**
+   * Shop collection whose products suit this result. Shown on the result page
+   * when it has products, so a quiz can be written before the shop is stocked.
+   */
+  shopCollection: keySchema.optional(),
 });
 
 function findDuplicates(values: string[]): string[] {

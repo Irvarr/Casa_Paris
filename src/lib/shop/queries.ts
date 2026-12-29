@@ -146,3 +146,66 @@ export async function getProductsByHandles(
     .where(and(inArray(products.handle, handles), eq(products.active, true)));
   return rows.map((row) => toProductDetail(row, locale));
 }
+
+export interface PricedLine {
+  variantId: string;
+  quantity: number;
+  handle: string | null;
+  title: string;
+  variantTitle: string | null;
+  image: string | null;
+  priceCents: number;
+  currency: string;
+  available: boolean;
+}
+
+/** The bag's lines, in order, with today's price. Unknown ids come back sold out. */
+export async function getVariants(
+  lines: { variantId: string; quantity: number }[],
+  locale: Locale,
+  injected?: Db,
+): Promise<PricedLine[]> {
+  if (lines.length === 0 || (!injected && !isDatabaseConfigured())) return [];
+  const rows = await (injected ?? getDb())
+    .select()
+    .from(products)
+    .where(
+      sql`exists (
+        select 1 from jsonb_array_elements(${products.variants}) as variant
+        where variant->>'id' in (${sql.join(
+          lines.map((line) => sql`${line.variantId}`),
+          sql`, `,
+        )})
+      )`,
+    );
+
+  return lines.map(({ variantId, quantity }) => {
+    const row = rows.find((product) => product.variants.some((v) => v.id === variantId));
+    const variant = row?.variants.find((v) => v.id === variantId);
+    if (!row || !variant) {
+      return {
+        variantId,
+        quantity,
+        handle: null,
+        title: "",
+        variantTitle: null,
+        image: null,
+        priceCents: 0,
+        currency: "USD",
+        available: false,
+      };
+    }
+    const product = toProductDetail(row, locale);
+    return {
+      variantId,
+      quantity,
+      handle: product.handle,
+      title: product.title,
+      variantTitle: variant.title || null,
+      image: product.image,
+      priceCents: variant.priceCents,
+      currency: product.currency,
+      available: row.active && variant.available,
+    };
+  });
+}

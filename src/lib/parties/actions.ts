@@ -11,6 +11,7 @@ import { localePath } from "@/i18n/config";
 import { requireActionParty, requireActionUser } from "@/lib/auth/require";
 import { cloneDefaultChecklist, reschedule } from "@/lib/checklists/clone";
 import { isUuid } from "@/lib/ids";
+import { applyDraft, takeDraft } from "@/lib/planning/drafts";
 import { revalidateLocalized } from "@/lib/revalidate";
 import { generateSecretToken, slugWithSuffix } from "@/lib/tokens";
 
@@ -92,6 +93,14 @@ export async function createPartyAction(
     // The checklist is the owner's own tool, so it follows their language.
     locale: ownerLocale,
   });
+
+  // The event exists by now, so a problem with the saved draft must not lose it.
+  try {
+    const draft = await takeDraft(formData.get("draft"));
+    if (draft) await applyDraft({ id: created[0].id, eventType, locale }, draft);
+  } catch (error) {
+    console.error("Could not apply a planning draft", error);
+  }
 
   revalidateLocalized("/dashboard");
   redirect(localePath(ownerLocale, `/dashboard/parties/${created[0].id}`));

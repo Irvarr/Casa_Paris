@@ -58,3 +58,18 @@ you would be giving up.
 | Guests who haven't replied hold every seat they were offered | Running out of chairs is worse than having spares |
 | A table can go over capacity with a warning | Families often add a chair; blocking it would be annoying |
 | A guest and their plus-ones move together | Simpler to use, and right almost every time |
+
+## R5. Shop and free tools
+
+| Decision | Why |
+|---|---|
+| The bag lives in the browser and checkout is one Shopify cart link | No cart to host, no card data here, and a mixed bag still pays in one order |
+| Prices in the bag are re-read from the catalog every time | A price saved in someone's browser could be weeks old |
+| Every product has "Add to my registry" beside "Add to bag" | It turns one visitor into many buyers. This is the main way the store earns |
+| Shop and Quizzes appear in the menu only when they have something in them | An empty shop hurts trust and search ranking. The page itself says "opens soon" and isn't indexed |
+| Tools work without an account. Saving carries the work through sign-in | Useful pages earn links and searches; asking for an email first would lose both |
+| Saved work waits on the server for 7 days, not in the browser | Sign-in links often open in a different app or phone. It's deleted once used |
+| Tool addresses stay in English for both languages (`/es/tools/...`) | One route per tool. Titles, text and `hreflang` carry the Spanish search terms; guides get real Spanish addresses |
+| Quiz results point at a shop collection by name, in the quiz's own data | A quiz can be written before the shop is stocked, and shows nothing until it is |
+| Added four padrino traditions: toast and favors for both events, rings and bouquet for weddings | Common, and easy to sell |
+| Supplier names from Shopify are never shown | Families buy from Casa Paris; the supplier is an internal detail |

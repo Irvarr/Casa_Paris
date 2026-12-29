@@ -6,7 +6,7 @@ import { useEffect, type ReactNode } from "react";
 
 import { publicEnv } from "@/lib/env";
 import { isPrivatePath, redactUrl } from "./redact";
-import type { AnalyticsEventName, QuizEventProperties } from "./events";
+import type { AnalyticsEventName, EventProperties } from "./events";
 
 /**
  * Client-side PostHog. Everything here no-ops when NEXT_PUBLIC_POSTHOG_KEY is
@@ -46,7 +46,7 @@ export function PostHogProvider({ children }: { children: ReactNode }) {
 /** Fire-and-forget event capture. Safe to call when PostHog is disabled. */
 export function capture(
   event: AnalyticsEventName,
-  properties?: QuizEventProperties,
+  properties?: EventProperties,
 ): void {
   if (!publicEnv.posthogKey) return;
   posthog.capture(event, properties);

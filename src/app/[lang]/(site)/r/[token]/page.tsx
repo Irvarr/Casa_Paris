@@ -5,12 +5,14 @@ import { EmailCapture } from "@/components/quiz/email-capture";
 import { OutcomeLinks } from "@/components/quiz/outcome-links";
 import { ResultViewTracker } from "@/components/quiz/result-view-tracker";
 import { ShareButton } from "@/components/quiz/share-button";
+import { ProductGrid } from "@/components/shop/product-grid";
 import { button, card } from "@/components/ui";
 import { I18nProvider, Link } from "@/i18n/client";
 import { localePath } from "@/i18n/config";
 import { getI18n } from "@/i18n/server";
 import { absoluteUrl } from "@/lib/env";
 import { getResultByToken } from "@/lib/quiz/queries";
+import { listProducts } from "@/lib/shop/queries";
 
 /** Tokens are minted continuously, so there's nothing to pre-render. */
 export const dynamic = "force-dynamic";
@@ -54,6 +56,9 @@ export default async function ResultPage({
   if (!result) notFound();
 
   const { outcome } = result;
+  const matches = outcome.shopCollection
+    ? await listProducts(locale, { collection: outcome.shopCollection, limit: 4 })
+    : [];
 
   return (
     <main className="flex-1">
@@ -104,6 +109,21 @@ export default async function ResultPage({
             <EmailCapture resultToken={token} alreadyCaptured={result.hasEmail} />
           </div>
         </I18nProvider>
+
+        {matches.length > 0 ? (
+          <section className="mt-14 text-left">
+            <h2 className="mb-6 text-3xl">{t.shop.matchTitle}</h2>
+            <ProductGrid products={matches} locale={locale} t={t.shop} />
+            <p className="mt-6">
+              <Link
+                href={`/shop/collections/${outcome.shopCollection}`}
+                className={button.link}
+              >
+                {t.shop.seeShop}
+              </Link>
+            </p>
+          </section>
+        ) : null}
 
         <p className="mt-12">
           <Link href="/quizzes" className={button.link}>

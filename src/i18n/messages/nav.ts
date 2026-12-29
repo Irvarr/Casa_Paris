@@ -4,6 +4,8 @@ export const nav = defineMessages({
   en: {
     menu: "Menu",
     skip: "Skip to content",
+    tools: "Free tools",
+    shop: "Shop",
     quizzes: "Quizzes",
     startPlanning: "Start planning free",
     dashboard: "My events",
@@ -18,6 +20,8 @@ export const nav = defineMessages({
   es: {
     menu: "Menú",
     skip: "Ir al contenido",
+    tools: "Herramientas",
+    shop: "Tienda",
     quizzes: "Quizzes",
     startPlanning: "Empieza gratis",
     dashboard: "Mis eventos",

@@ -16,8 +16,10 @@ import { quiz } from "./quiz";
 import { registry } from "./registry";
 import { rsvp } from "./rsvp";
 import { seating } from "./seating";
+import { shop } from "./shop";
 import { site } from "./site";
 import { sponsor } from "./sponsor";
+import { tools } from "./tools";
 
 const namespaces = {
   auth,
@@ -36,8 +38,10 @@ const namespaces = {
   registry,
   rsvp,
   seating,
+  shop,
   site,
   sponsor,
+  tools,
 };
 
 type Namespaces = typeof namespaces;

@@ -2,7 +2,7 @@ import "server-only";
 import { PostHog } from "posthog-node";
 
 import { publicEnv } from "@/lib/env";
-import type { AnalyticsEventName, QuizEventProperties } from "./events";
+import type { AnalyticsEventName, EventProperties } from "./events";
 
 let cached: PostHog | null = null;
 
@@ -26,7 +26,7 @@ function client(): PostHog | null {
 export async function captureServer(
   distinctId: string,
   event: AnalyticsEventName,
-  properties?: QuizEventProperties,
+  properties?: EventProperties,
 ): Promise<void> {
   const posthog = client();
   if (!posthog) return;

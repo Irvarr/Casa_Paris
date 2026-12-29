@@ -68,6 +68,19 @@ export async function listPublishedQuizzes(
   }));
 }
 
+export async function hasPublishedQuizzes(
+  locale: Locale,
+  injected?: Db,
+): Promise<boolean> {
+  if (!injected && !isDatabaseConfigured()) return false;
+  const rows = await (injected ?? getDb())
+    .select({ id: quizzes.id })
+    .from(quizzes)
+    .where(and(eq(quizzes.status, "published"), eq(quizzes.locale, locale)))
+    .limit(1);
+  return rows.length > 0;
+}
+
 export async function getPublishedQuiz(
   slug: string,
   injected?: Db,
