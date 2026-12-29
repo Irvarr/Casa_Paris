@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 
+import { useLocale, useMessages } from "@/i18n/client";
+import { localePath } from "@/i18n/config";
 import { AnalyticsEvent } from "@/lib/analytics/events";
 import { capture, distinctId } from "@/lib/analytics/posthog-client";
 import type { QuizContent } from "@/lib/quiz/schema";
@@ -27,6 +29,8 @@ export function QuizRunner({
   content,
 }: QuizRunnerProps) {
   const router = useRouter();
+  const t = useMessages("quiz");
+  const locale = useLocale();
   const [phase, setPhase] = useState<Phase>("start");
   const [index, setIndex] = useState(0);
   /**
@@ -82,13 +86,13 @@ export function QuizRunner({
         if (!response.ok) throw new Error(`request failed: ${response.status}`);
 
         const { token } = (await response.json()) as { token: string };
-        router.push(`/r/${token}`);
+        router.push(localePath(locale, `/r/${token}`));
       } catch {
-        setError("We couldn't save your result. Please try again.");
+        setError(t.saveError);
         setSubmitting(false);
       }
     },
-    [router, slug],
+    [router, slug, locale, t.saveError],
   );
 
   const next = useCallback(() => {

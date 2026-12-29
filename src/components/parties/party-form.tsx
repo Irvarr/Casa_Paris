@@ -2,6 +2,8 @@
 
 import { useActionState } from "react";
 
+import { button, field, Field, FormError, FormSuccess, label } from "@/components/ui";
+import { useLocale, useMessages } from "@/i18n/client";
 import type { ActionState } from "@/lib/parties/actions";
 
 type PartyAction = (
@@ -14,16 +16,17 @@ interface PartyFormProps {
   submitLabel: string;
   partyId?: string;
   defaults?: {
-    name: string;
-    eventType: string;
-    eventDate: string | null;
-    eventLocation: string | null;
-    notes: string | null;
+    name?: string;
+    eventType?: string;
+    eventDate?: string | null;
+    eventLocation?: string | null;
+    locale?: string;
+    notes?: string | null;
   };
 }
 
-const field =
-  "min-h-[52px] w-full rounded-brand border border-brand-border bg-brand-bg px-4 py-3 outline-none focus:border-brand-primary";
+const choice =
+  "flex min-h-12 cursor-pointer items-center gap-3 rounded-brand border border-brand-border bg-brand-bg px-4 py-2.5 has-checked:border-brand-primary has-checked:bg-brand-secondary";
 
 export function PartyForm({
   action,
@@ -31,114 +34,102 @@ export function PartyForm({
   partyId,
   defaults,
 }: PartyFormProps) {
+  const t = useMessages("party");
+  const common = useMessages("common");
+  const locale = useLocale();
   const [state, formAction, pending] = useActionState<ActionState, FormData>(
     action,
     {},
   );
 
   return (
-    <form action={formAction} className="flex flex-col gap-5">
+    <form action={formAction} className="flex flex-col gap-6">
       {partyId ? <input type="hidden" name="partyId" value={partyId} /> : null}
 
-      <div>
-        <label htmlFor="name" className="text-sm text-brand-text-light">
-          Event name
-        </label>
+      <fieldset>
+        <legend className={label}>{t.eventType}</legend>
+        <div className="mt-1.5 grid gap-3 sm:grid-cols-2">
+          {(["quinceanera", "wedding"] as const).map((value) => (
+            <label key={value} className={choice}>
+              <input
+                type="radio"
+                name="eventType"
+                value={value}
+                required
+                defaultChecked={(defaults?.eventType ?? "quinceanera") === value}
+                className="size-5 accent-brand-primary"
+              />
+              {common[value]}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <Field id="name" label={t.eventName}>
         <input
           id="name"
           name="name"
           required
           maxLength={120}
           defaultValue={defaults?.name}
-          placeholder="María's Quinceañera"
-          className={`${field} mt-2`}
+          placeholder={t.eventNamePlaceholder}
+          className={field}
         />
-      </div>
+      </Field>
 
-      <fieldset>
-        <legend className="text-sm text-brand-text-light">Event type</legend>
-        <div className="mt-2 grid gap-3 sm:grid-cols-2">
-          {[
-            { value: "wedding", label: "Wedding" },
-            { value: "quinceanera", label: "Quinceañera" },
-          ].map((option) => (
-            <label
-              key={option.value}
-              className="flex min-h-[52px] cursor-pointer items-center gap-3 rounded-brand border border-brand-border bg-brand-bg px-4 py-3 has-checked:border-brand-primary has-checked:bg-brand-secondary"
-            >
-              <input
-                type="radio"
-                name="eventType"
-                value={option.value}
-                required
-                defaultChecked={
-                  (defaults?.eventType ?? "wedding") === option.value
-                }
-              />
-              {option.label}
-            </label>
-          ))}
-        </div>
-      </fieldset>
-
-      <div className="grid gap-5 sm:grid-cols-2">
-        <div>
-          <label htmlFor="eventDate" className="text-sm text-brand-text-light">
-            Event date
-          </label>
+      <div className="grid gap-6 sm:grid-cols-2">
+        <Field id="eventDate" label={t.eventDate}>
           <input
             id="eventDate"
             name="eventDate"
             type="date"
             defaultValue={defaults?.eventDate ?? ""}
-            className={`${field} mt-2`}
+            className={field}
           />
-        </div>
-        <div>
-          <label
-            htmlFor="eventLocation"
-            className="text-sm text-brand-text-light"
-          >
-            Location
-          </label>
+        </Field>
+        <Field id="eventLocation" label={t.location}>
           <input
             id="eventLocation"
             name="eventLocation"
             maxLength={200}
             defaultValue={defaults?.eventLocation ?? ""}
-            placeholder="Optional"
-            className={`${field} mt-2`}
+            placeholder={common.optional}
+            className={field}
           />
-        </div>
+        </Field>
       </div>
 
-      <div>
-        <label htmlFor="notes" className="text-sm text-brand-text-light">
-          Notes
-        </label>
-        <textarea
-          id="notes"
-          name="notes"
-          rows={3}
-          maxLength={2000}
-          defaultValue={defaults?.notes ?? ""}
-          className="mt-2 w-full rounded-brand border border-brand-border bg-brand-bg px-4 py-3 outline-none focus:border-brand-primary"
-        />
-      </div>
+      <Field id="locale" label={t.language} hint={t.languageHelp}>
+        <select
+          id="locale"
+          name="locale"
+          defaultValue={defaults?.locale ?? locale}
+          className={field}
+        >
+          <option value="en">{t.english}</option>
+          <option value="es">{t.spanish}</option>
+        </select>
+      </Field>
 
-      {state.error ? (
-        <p role="alert" className="text-sm text-brand-danger">
-          {state.error}
-        </p>
+      {partyId ? (
+        <Field id="notes" label={t.notes}>
+          <textarea
+            id="notes"
+            name="notes"
+            rows={3}
+            maxLength={2000}
+            defaultValue={defaults?.notes ?? ""}
+            className={field}
+          />
+        </Field>
       ) : null}
 
+      <FormError>{state.error}</FormError>
+      {state.ok ? <FormSuccess>{common.saved}</FormSuccess> : null}
+
       <div>
-        <button
-          type="submit"
-          disabled={pending}
-          className="min-h-[52px] rounded-brand bg-brand-primary px-6 py-3 text-white transition-colors hover:bg-brand-accent disabled:opacity-40"
-        >
-          {pending ? "Saving…" : submitLabel}
+        <button type="submit" disabled={pending} className={button.primary}>
+          {pending ? common.saving : submitLabel}
         </button>
       </div>
     </form>

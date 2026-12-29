@@ -1,3 +1,5 @@
+import { intlLocale, type Locale } from "@/i18n/config";
+
 /**
  * Milestone date math.
  *
@@ -64,12 +66,15 @@ export function dueDateFor(
   return subtractMonths(eventDate, monthsBefore);
 }
 
-export function formatCalendarDate(value: string | null): string | null {
+export function formatCalendarDate(
+  value: string | null,
+  locale: Locale = "en",
+): string | null {
   const parsed = value ? parseCalendarDate(value) : null;
   if (!parsed) return null;
 
   return new Date(Date.UTC(parsed.year, parsed.month - 1, parsed.day))
-    .toLocaleDateString("en-US", {
+    .toLocaleDateString(intlLocale[locale], {
       month: "short",
       day: "numeric",
       year: "numeric",
@@ -77,10 +82,19 @@ export function formatCalendarDate(value: string | null): string | null {
     });
 }
 
+const milestones: Record<Locale, [string, string, string, string]> = {
+  en: ["Anytime", "Event week", "Final month", "{n} months out"],
+  es: ["En cualquier momento", "La semana del evento", "El último mes", "{n} meses antes"],
+};
+
 /** Milestone grouping label, e.g. "12 months out" / "Final month". */
-export function milestoneLabel(monthsBefore: number | null): string {
-  if (monthsBefore === null) return "Anytime";
-  if (monthsBefore === 0) return "Event week";
-  if (monthsBefore === 1) return "Final month";
-  return `${monthsBefore} months out`;
+export function milestoneLabel(
+  monthsBefore: number | null,
+  locale: Locale = "en",
+): string {
+  const [anytime, week, month, months] = milestones[locale];
+  if (monthsBefore === null) return anytime;
+  if (monthsBefore === 0) return week;
+  if (monthsBefore === 1) return month;
+  return months.replace("{n}", String(monthsBefore));
 }

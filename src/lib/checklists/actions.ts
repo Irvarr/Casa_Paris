@@ -1,31 +1,22 @@
 "use server";
 
 import { and, eq, sql } from "drizzle-orm";
-import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { getDb } from "@/db";
 import { checklistTasks, courtMembers } from "@/db/schema";
-import { getSession } from "@/lib/auth/session";
+import { errorText } from "@/i18n/action";
+import { requireActionParty } from "@/lib/auth/require";
+import { isUuid } from "@/lib/ids";
 import type { ActionState } from "@/lib/parties/actions";
-import { getOwnedParty } from "@/lib/parties/queries";
-
-async function requireOwnedParty(partyId: string) {
-  const session = await getSession();
-  if (!session) redirect("/login");
-
-  const party = await getOwnedParty(partyId, session.id);
-  if (!party) redirect("/dashboard");
-  return party;
-}
+import { revalidateLocalized } from "@/lib/revalidate";
 
 function success(): ActionState {
   return { ok: true, at: Date.now() };
 }
 
 const taskSchema = z.object({
-  title: z.string().trim().min(1, "Give the task a name.").max(200),
+  title: z.string().trim().min(1, "taskRequired").max(200),
   description: z.string().trim().max(1000).optional(),
   dueDate: z
     .union([z.string().regex(/^\d{4}-\d{2}-\d{2}$/), z.literal("")])
@@ -41,7 +32,7 @@ async function resolveAssignee(
   partyId: string,
   candidate: string | undefined,
 ): Promise<string | null> {
-  if (!candidate) return null;
+  if (!isUuid(candidate)) return null;
 
   const rows = await getDb()
     .select({ id: courtMembers.id })
@@ -58,8 +49,7 @@ export async function addTaskAction(
   _prev: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const partyId = String(formData.get("partyId") ?? "");
-  const party = await requireOwnedParty(partyId);
+  const { party, t } = await requireActionParty(formData);
 
   const parsed = taskSchema.safeParse({
     title: formData.get("title"),
@@ -69,7 +59,7 @@ export async function addTaskAction(
   });
 
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Check the form." };
+    return { error: errorText(t, parsed.error.issues) };
   }
 
   const db = getDb();
@@ -92,7 +82,7 @@ export async function addTaskAction(
     sortOrder: next,
   });
 
-  revalidatePath(`/dashboard/parties/${party.id}/checklist`);
+  revalidateLocalized(`/dashboard/parties/${party.id}/checklist`);
   return success();
 }
 
@@ -100,9 +90,9 @@ export async function updateTaskAction(
   _prev: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const partyId = String(formData.get("partyId") ?? "");
   const taskId = String(formData.get("taskId") ?? "");
-  const party = await requireOwnedParty(partyId);
+  const { party, t } = await requireActionParty(formData);
+  if (!isUuid(taskId)) return { error: t.errors.checkForm };
 
   const parsed = taskSchema.safeParse({
     title: formData.get("title"),
@@ -112,7 +102,7 @@ export async function updateTaskAction(
   });
 
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Check the form." };
+    return { error: errorText(t, parsed.error.issues) };
   }
 
   await getDb()
@@ -131,15 +121,15 @@ export async function updateTaskAction(
       and(eq(checklistTasks.id, taskId), eq(checklistTasks.partyId, party.id)),
     );
 
-  revalidatePath(`/dashboard/parties/${party.id}/checklist`);
+  revalidateLocalized(`/dashboard/parties/${party.id}/checklist`);
   return success();
 }
 
 export async function toggleTaskAction(formData: FormData): Promise<void> {
-  const partyId = String(formData.get("partyId") ?? "");
   const taskId = String(formData.get("taskId") ?? "");
   const complete = formData.get("complete") === "true";
-  const party = await requireOwnedParty(partyId);
+  const { party } = await requireActionParty(formData);
+  if (!isUuid(taskId)) return;
 
   await getDb()
     .update(checklistTasks)
@@ -152,14 +142,14 @@ export async function toggleTaskAction(formData: FormData): Promise<void> {
       and(eq(checklistTasks.id, taskId), eq(checklistTasks.partyId, party.id)),
     );
 
-  revalidatePath(`/dashboard/parties/${party.id}/checklist`);
-  revalidatePath(`/dashboard/parties/${party.id}`);
+  revalidateLocalized(`/dashboard/parties/${party.id}/checklist`);
+  revalidateLocalized(`/dashboard/parties/${party.id}`);
 }
 
 export async function removeTaskAction(formData: FormData): Promise<void> {
-  const partyId = String(formData.get("partyId") ?? "");
   const taskId = String(formData.get("taskId") ?? "");
-  const party = await requireOwnedParty(partyId);
+  const { party } = await requireActionParty(formData);
+  if (!isUuid(taskId)) return;
 
   await getDb()
     .delete(checklistTasks)
@@ -167,15 +157,15 @@ export async function removeTaskAction(formData: FormData): Promise<void> {
       and(eq(checklistTasks.id, taskId), eq(checklistTasks.partyId, party.id)),
     );
 
-  revalidatePath(`/dashboard/parties/${party.id}/checklist`);
-  revalidatePath(`/dashboard/parties/${party.id}`);
+  revalidateLocalized(`/dashboard/parties/${party.id}/checklist`);
+  revalidateLocalized(`/dashboard/parties/${party.id}`);
 }
 
 export async function reorderTaskAction(formData: FormData): Promise<void> {
-  const partyId = String(formData.get("partyId") ?? "");
   const taskId = String(formData.get("taskId") ?? "");
   const direction = formData.get("direction") === "up" ? -1 : 1;
-  const party = await requireOwnedParty(partyId);
+  const { party } = await requireActionParty(formData);
+  if (!isUuid(taskId)) return;
 
   const db = getDb();
   const tasks = await db
@@ -204,5 +194,5 @@ export async function reorderTaskAction(formData: FormData): Promise<void> {
       );
   }
 
-  revalidatePath(`/dashboard/parties/${party.id}/checklist`);
+  revalidateLocalized(`/dashboard/parties/${party.id}/checklist`);
 }

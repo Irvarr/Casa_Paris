@@ -2,11 +2,15 @@
 
 import { useState } from "react";
 
+import { button, EmptyState } from "@/components/ui";
+import { useMessages } from "@/i18n/client";
+import { fmt } from "@/i18n/define";
 import {
   removeCourtMemberAction,
   reorderCourtMemberAction,
   updateCourtMemberAction,
 } from "@/lib/parties/actions";
+import { courtRoleLabel } from "@/lib/parties/labels";
 import type {
   CourtMember,
   RoleOption,
@@ -22,48 +26,22 @@ interface CourtListProps {
   sponsorships: SponsorshipOption[];
 }
 
-function roleLabel(
-  member: CourtMember,
-  roles: RoleOption[],
-  sponsorships: SponsorshipOption[],
-): string {
-  if (member.roleKey === "custom") {
-    return member.customRoleLabel ?? "Other";
-  }
-
-  const base = roles.find((r) => r.key === member.roleKey)?.label ?? member.roleKey;
-  if (!member.sponsorshipCategoryKey) return base;
-
-  const sponsorship =
-    sponsorships.find((s) => s.key === member.sponsorshipCategoryKey)?.label ??
-    member.sponsorshipCategoryKey;
-
-  return `${base} · ${sponsorship}`;
-}
-
 export function CourtList({
   partyId,
   members,
   roles,
   sponsorships,
 }: CourtListProps) {
+  const t = useMessages("court");
+  const common = useMessages("common");
   const [editingId, setEditingId] = useState<string | null>(null);
 
-  if (members.length === 0) {
-    return (
-      <p className="rounded-brand border border-brand-border bg-brand-surface p-8 text-center text-brand-text-light">
-        No one in the court yet. Add your first member below.
-      </p>
-    );
-  }
+  if (members.length === 0) return <EmptyState>{t.empty}</EmptyState>;
 
   return (
-    <ul className="flex flex-col gap-3">
+    <ul className="divide-y divide-brand-border rounded-card border border-brand-border">
       {members.map((member, index) => (
-        <li
-          key={member.id}
-          className="rounded-brand border border-brand-border bg-brand-surface p-5"
-        >
+        <li key={member.id} className="p-5">
           {editingId === member.id ? (
             <div>
               <CourtMemberForm
@@ -72,22 +50,22 @@ export function CourtList({
                 roles={roles}
                 sponsorships={sponsorships}
                 member={member}
-                submitLabel="Save"
+                submitLabel={common.save}
               />
               <button
                 type="button"
                 onClick={() => setEditingId(null)}
-                className="mt-3 text-sm text-brand-text-light transition-colors hover:text-brand-accent"
+                className={`${button.quiet} mt-3`}
               >
-                Done
+                {common.done}
               </button>
             </div>
           ) : (
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
-                <p className="text-lg">{member.fullName}</p>
-                <p className="mt-1 text-sm text-brand-text-light">
-                  {roleLabel(member, roles, sponsorships)}
+                <p className="text-lg font-semibold">{member.fullName}</p>
+                <p className="text-brand-text-light">
+                  {courtRoleLabel(member, roles, sponsorships, t.other)}
                 </p>
                 {member.email || member.phone ? (
                   <p className="mt-1 text-sm text-brand-text-light">
@@ -96,48 +74,44 @@ export function CourtList({
                 ) : null}
               </div>
 
-              <div className="flex items-center gap-1">
-                <form action={reorderCourtMemberAction}>
-                  <input type="hidden" name="partyId" value={partyId} />
-                  <input type="hidden" name="memberId" value={member.id} />
-                  <input type="hidden" name="direction" value="up" />
-                  <button
-                    type="submit"
-                    disabled={index === 0}
-                    aria-label={`Move ${member.fullName} up`}
-                    className="px-2 py-2 text-brand-text-light transition-colors hover:text-brand-accent disabled:opacity-25"
-                  >
-                    ↑
-                  </button>
-                </form>
-                <form action={reorderCourtMemberAction}>
-                  <input type="hidden" name="partyId" value={partyId} />
-                  <input type="hidden" name="memberId" value={member.id} />
-                  <input type="hidden" name="direction" value="down" />
-                  <button
-                    type="submit"
-                    disabled={index === members.length - 1}
-                    aria-label={`Move ${member.fullName} down`}
-                    className="px-2 py-2 text-brand-text-light transition-colors hover:text-brand-accent disabled:opacity-25"
-                  >
-                    ↓
-                  </button>
-                </form>
+              <div className="flex items-center">
+                {(["up", "down"] as const).map((direction) => (
+                  <form key={direction} action={reorderCourtMemberAction}>
+                    <input type="hidden" name="partyId" value={partyId} />
+                    <input type="hidden" name="memberId" value={member.id} />
+                    <input type="hidden" name="direction" value={direction} />
+                    <button
+                      type="submit"
+                      disabled={
+                        direction === "up"
+                          ? index === 0
+                          : index === members.length - 1
+                      }
+                      aria-label={fmt(
+                        direction === "up" ? common.moveUp : common.moveDown,
+                        { name: member.fullName },
+                      )}
+                      className={`${button.quiet} disabled:opacity-25`}
+                    >
+                      {direction === "up" ? "↑" : "↓"}
+                    </button>
+                  </form>
+                ))}
                 <button
                   type="button"
                   onClick={() => setEditingId(member.id)}
-                  className="px-3 py-2 text-sm text-brand-accent"
+                  className={button.quiet}
                 >
-                  Edit
+                  {common.edit}
                 </button>
                 <form action={removeCourtMemberAction}>
                   <input type="hidden" name="partyId" value={partyId} />
                   <input type="hidden" name="memberId" value={member.id} />
                   <button
                     type="submit"
-                    className="px-3 py-2 text-sm text-brand-text-light transition-colors hover:text-brand-danger"
+                    className={`${button.quiet} hover:text-brand-danger`}
                   >
-                    Remove
+                    {common.remove}
                   </button>
                 </form>
               </div>

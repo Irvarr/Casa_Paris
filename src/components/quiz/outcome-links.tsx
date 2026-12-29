@@ -1,5 +1,6 @@
 "use client";
 
+import { button } from "@/components/ui";
 import { AnalyticsEvent } from "@/lib/analytics/events";
 import { capture } from "@/lib/analytics/posthog-client";
 import type { OutcomeLink } from "@/lib/quiz/schema";
@@ -36,9 +37,7 @@ export function OutcomeLinks({
             })
           }
           className={
-            index === 0
-              ? "rounded-brand bg-brand-primary px-6 py-3 text-white transition-colors hover:bg-brand-accent"
-              : "rounded-brand border border-brand-border px-6 py-3 text-brand-accent transition-colors hover:bg-brand-secondary"
+            index === 0 ? button.accent : button.secondary
           }
         >
           {link.label}

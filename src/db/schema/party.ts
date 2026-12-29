@@ -11,7 +11,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { users } from "./auth";
-import { eventTypeEnum, roleCategoryEnum } from "./enums";
+import { eventTypeEnum, localeEnum, roleCategoryEnum } from "./enums";
 
 export const parties = pgTable(
   "parties",
@@ -29,6 +29,8 @@ export const parties = pgTable(
     /** Unguessable token for the generic "anyone with the link" RSVP flow. */
     inviteToken: text("invite_token").notNull().unique(),
     notes: text("notes"),
+    /** Language guests and sponsors see, independent of the owner's own. */
+    locale: localeEnum("locale").notNull().default("en"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -53,6 +55,7 @@ export const roleCatalog = pgTable(
     /** Stable machine key, e.g. "maid_of_honor", "chambelan", "padrino". */
     key: text("key").notNull(),
     label: text("label").notNull(),
+    labelEs: text("label_es"),
     category: roleCategoryEnum("category").notNull(),
     /**
      * True for padrinos/madrinas: the role is qualified by a sponsorship
@@ -79,6 +82,7 @@ export const sponsorshipCategories = pgTable(
     eventType: eventTypeEnum("event_type").notNull(),
     key: text("key").notNull(),
     label: text("label").notNull(),
+    labelEs: text("label_es"),
     sortOrder: integer("sort_order").notNull().default(0),
   },
   (t) => [

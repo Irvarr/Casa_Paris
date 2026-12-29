@@ -2,6 +2,9 @@
 
 import { useState } from "react";
 
+import { button, card, field, FormError } from "@/components/ui";
+import { useMessages } from "@/i18n/client";
+
 interface EmailCaptureProps {
   resultToken: string;
   alreadyCaptured: boolean;
@@ -11,8 +14,9 @@ export function EmailCapture({
   resultToken,
   alreadyCaptured,
 }: EmailCaptureProps) {
+  const t = useMessages("quiz");
   const [email, setEmail] = useState("");
-  const [consent, setConsent] = useState(true);
+  const [consent, setConsent] = useState(false);
   const [state, setState] = useState<"idle" | "saving" | "done" | "error">(
     alreadyCaptured ? "done" : "idle",
   );
@@ -35,28 +39,23 @@ export function EmailCapture({
 
   if (state === "done") {
     return (
-      <div className="rounded-brand border border-brand-border bg-brand-secondary p-6 text-center">
-        <p className="text-brand-accent">
-          You&rsquo;re on the list — we&rsquo;ll be in touch.
-        </p>
-      </div>
+      <p role="status" className={`${card} text-center text-brand-primary`}>
+        {t.captureDone}
+      </p>
     );
   }
 
   return (
     <form
       onSubmit={submit}
-      className="rounded-brand border border-brand-border bg-brand-surface p-6"
+      className={card}
     >
-      <h2 className="text-xl">Want this saved?</h2>
-      <p className="mt-2 text-sm text-brand-text-light">
-        We&rsquo;ll email you your result along with pieces we think you&rsquo;ll
-        love.
-      </p>
+      <h2 className="text-2xl">{t.captureTitle}</h2>
+      <p className="mt-2 text-brand-text-light">{t.captureBody}</p>
 
       <div className="mt-4 flex flex-col gap-3 sm:flex-row">
         <label className="sr-only" htmlFor="email">
-          Email address
+          {t.captureEmail}
         </label>
         <input
           id="email"
@@ -64,16 +63,15 @@ export function EmailCapture({
           required
           value={email}
           onChange={(event) => setEmail(event.target.value)}
-          placeholder="you@example.com"
           autoComplete="email"
-          className="min-h-[52px] flex-1 rounded-brand border border-brand-border bg-brand-bg px-4 py-3 outline-none focus:border-brand-primary"
+          className={`${field} flex-1`}
         />
         <button
           type="submit"
           disabled={state === "saving"}
-          className="min-h-[52px] rounded-brand bg-brand-primary px-6 py-3 text-white transition-colors hover:bg-brand-accent disabled:opacity-40"
+          className={`${button.primary} shrink-0`}
         >
-          {state === "saving" ? "Sending…" : "Send it to me"}
+          {state === "saving" ? t.captureSending : t.captureSubmit}
         </button>
       </div>
 
@@ -82,16 +80,12 @@ export function EmailCapture({
           type="checkbox"
           checked={consent}
           onChange={(event) => setConsent(event.target.checked)}
-          className="mt-1"
+          className="mt-0.5 size-5 accent-brand-primary"
         />
-        <span>Yes, send me occasional emails from Casa Paris.</span>
+        <span>{t.captureConsent}</span>
       </label>
 
-      {state === "error" ? (
-        <p role="alert" className="mt-3 text-sm text-brand-danger">
-          Something went wrong. Please try again.
-        </p>
-      ) : null}
+      {state === "error" ? <FormError>{t.captureError}</FormError> : null}
     </form>
   );
 }

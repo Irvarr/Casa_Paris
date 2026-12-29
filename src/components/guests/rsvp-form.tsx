@@ -2,6 +2,9 @@
 
 import { useActionState, useState } from "react";
 
+import { button, field, Field, FormError } from "@/components/ui";
+import { useLocale, useMessages } from "@/i18n/client";
+import { fmt, plural } from "@/i18n/define";
 import { submitRsvpAction, type RsvpState } from "@/lib/guests/rsvp-actions";
 
 interface RsvpFormProps {
@@ -16,20 +19,11 @@ interface RsvpFormProps {
   };
 }
 
-const field =
-  "min-h-[52px] w-full rounded-brand border border-brand-border bg-brand-bg px-4 py-3 outline-none focus:border-brand-primary";
+const choices = ["yes", "maybe", "no"] as const;
 
-const choices = [
-  { value: "yes", label: "Yes, I'll be there" },
-  { value: "maybe", label: "Maybe" },
-  { value: "no", label: "Sorry, I can't" },
-] as const;
-
-export function RsvpForm({
-  inviteToken,
-  maxPlusOnes,
-  current,
-}: RsvpFormProps) {
+export function RsvpForm({ inviteToken, maxPlusOnes, current }: RsvpFormProps) {
+  const t = useMessages("rsvp");
+  const locale = useLocale();
   const [state, formAction, pending] = useActionState<RsvpState, FormData>(
     submitRsvpAction,
     {},
@@ -46,117 +40,89 @@ export function RsvpForm({
       <input type="hidden" name="inviteToken" value={inviteToken} />
 
       <fieldset>
-        <legend className="sr-only">Will you attend?</legend>
+        <legend className="sr-only">{t.legend}</legend>
         <div className="flex flex-col gap-3">
           {choices.map((choice) => (
             <label
-              key={choice.value}
-              className="flex min-h-[52px] cursor-pointer items-center gap-3 rounded-brand border border-brand-border bg-brand-bg px-4 py-3 has-checked:border-brand-primary has-checked:bg-brand-secondary"
+              key={choice}
+              className="flex min-h-14 cursor-pointer items-center gap-3 rounded-brand border border-brand-border bg-brand-bg px-4 py-3 text-lg has-checked:border-brand-primary has-checked:bg-brand-secondary"
             >
               <input
                 type="radio"
                 name="rsvpStatus"
-                value={choice.value}
+                value={choice}
                 required
-                checked={status === choice.value}
+                checked={status === choice}
                 onChange={(event) => setStatus(event.target.value)}
+                className="size-5 accent-brand-primary"
               />
-              {choice.label}
+              {t[choice]}
             </label>
           ))}
         </div>
       </fieldset>
 
       {showPlusOnes ? (
-        <div className="flex flex-col gap-4 rounded-brand border border-brand-border bg-brand-surface p-5">
-          <div>
-            <label
-              htmlFor="plusOnesCount"
-              className="text-sm text-brand-text-light"
-            >
-              Bringing anyone? (up to {maxPlusOnes})
-            </label>
+        <div className="flex flex-col gap-4 rounded-card bg-brand-surface p-5">
+          <Field id="plusOnesCount" label={fmt(t.bringing, { count: maxPlusOnes })}>
             <select
               id="plusOnesCount"
               name="plusOnesCount"
               defaultValue={String(current.plusOnesCount)}
-              className={`${field} mt-2`}
+              className={field}
             >
               {Array.from({ length: maxPlusOnes + 1 }, (_, i) => (
                 <option key={i} value={i}>
-                  {i === 0 ? "Just me" : `${i} guest${i === 1 ? "" : "s"}`}
+                  {i === 0 ? t.justMe : plural(locale, t.extra, i)}
                 </option>
               ))}
             </select>
-          </div>
+          </Field>
 
-          <div>
-            <label
-              htmlFor="plusOneNames"
-              className="text-sm text-brand-text-light"
-            >
-              Their names (optional)
-            </label>
+          <Field id="plusOneNames" label={t.names}>
             <input
               id="plusOneNames"
               name="plusOneNames"
               maxLength={500}
               defaultValue={current.plusOneNames.join(", ")}
-              placeholder="Separate with commas"
-              className={`${field} mt-2`}
+              placeholder={t.namesPlaceholder}
+              className={field}
             />
-          </div>
+          </Field>
         </div>
       ) : null}
 
       {status && status !== "no" ? (
-        <div>
-          <label
-            htmlFor="dietaryNotes"
-            className="text-sm text-brand-text-light"
-          >
-            Dietary needs or allergies (optional)
-          </label>
+        <Field id="dietaryNotes" label={t.dietary}>
           <input
             id="dietaryNotes"
             name="dietaryNotes"
             maxLength={500}
             defaultValue={current.dietaryNotes ?? ""}
-            className={`${field} mt-2`}
+            className={field}
           />
-        </div>
+        </Field>
       ) : null}
 
-      <div>
-        <label htmlFor="message" className="text-sm text-brand-text-light">
-          A note (optional)
-        </label>
+      <Field id="message" label={t.note}>
         <textarea
           id="message"
           name="message"
           rows={3}
           maxLength={1000}
           defaultValue={current.message ?? ""}
-          className="mt-2 w-full rounded-brand border border-brand-border bg-brand-bg px-4 py-3 outline-none focus:border-brand-primary"
+          className={field}
         />
-      </div>
+      </Field>
 
-      {state.error ? (
-        <p role="alert" className="text-sm text-brand-danger">
-          {state.error}
-        </p>
-      ) : null}
+      <FormError>{state.error}</FormError>
 
-      <button
-        type="submit"
-        disabled={pending}
-        className="min-h-[52px] rounded-brand bg-brand-primary px-6 py-3 text-white transition-colors hover:bg-brand-accent disabled:opacity-40"
-      >
+      <button type="submit" disabled={pending} className={button.primary}>
         {pending
-          ? "Sending…"
+          ? t.sending
           : current.rsvpStatus === "pending"
-            ? "Send my RSVP"
-            : "Update my RSVP"}
+            ? t.submit
+            : t.update}
       </button>
     </form>
   );

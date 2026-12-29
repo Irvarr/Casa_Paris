@@ -6,6 +6,8 @@ import { z } from "zod";
 
 import { getDb } from "@/db";
 import { guests } from "@/db/schema";
+import { getActionI18n } from "@/i18n/action";
+import { localePath } from "@/i18n/config";
 
 import { getInvitationByToken } from "./queries";
 
@@ -33,11 +35,12 @@ export async function submitRsvpAction(
   _prev: RsvpState,
   formData: FormData,
 ): Promise<RsvpState> {
+  const { locale, t } = await getActionI18n();
   const token = String(formData.get("inviteToken") ?? "");
-  if (!token) return { error: "This invitation link isn't valid." };
+  if (!token) return { error: t.errors.rsvpInvalidLink };
 
   const invitation = await getInvitationByToken(token);
-  if (!invitation) return { error: "This invitation link isn't valid." };
+  if (!invitation) return { error: t.errors.rsvpInvalidLink };
 
   const parsed = rsvpSchema.safeParse({
     rsvpStatus: formData.get("rsvpStatus"),
@@ -55,9 +58,7 @@ export async function submitRsvpAction(
       issue.path.includes("rsvpStatus"),
     );
     return {
-      error: failedStatus
-        ? "Please choose whether you can make it."
-        : "Something in that reply didn't look right. Please try again.",
+      error: failedStatus ? t.errors.rsvpChoose : t.errors.rsvpGeneric,
     };
   }
 
@@ -92,5 +93,5 @@ export async function submitRsvpAction(
     })
     .where(eq(guests.id, invitation.guestId));
 
-  redirect(`/rsvp/${token}/thanks`);
+  redirect(localePath(locale, `/rsvp/${token}/thanks`));
 }

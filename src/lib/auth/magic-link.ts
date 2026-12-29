@@ -5,11 +5,18 @@ import { getDb } from "@/db";
 import { users, verificationTokens } from "@/db/schema";
 import { sendEmail } from "@/lib/email/resend";
 import { magicLinkEmail } from "@/lib/email/templates/magic-link";
-import { absoluteUrl } from "@/lib/env";
+import type { Locale } from "@/i18n/config";
+import { absoluteUrl, publicEnv } from "@/lib/env";
 import { generateSecretToken, hashToken } from "@/lib/tokens";
 
 /** Short-lived: a login link sitting in an inbox is a standing key. */
 const TOKEN_TTL_MS = 15 * 60 * 1000;
+
+/** Local development only: the site must be running on this machine. */
+function allowsOnScreenLinks(): boolean {
+  const { hostname } = new URL(publicEnv.appUrl);
+  return hostname === "localhost" || hostname === "127.0.0.1";
+}
 
 export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
@@ -28,8 +35,18 @@ export type RequestResult =
  */
 export async function requestMagicLink(
   rawEmail: string,
+  { locale = "en", next }: { locale?: Locale; next?: string | null } = {},
 ): Promise<RequestResult> {
   const email = normalizeEmail(rawEmail);
+  const canSendEmail = Boolean(process.env.RESEND_API_KEY);
+
+  // Showing the link on screen would let anyone sign in as anyone, so a live
+  // site without email refuses sign-in instead.
+  if (!canSendEmail && !allowsOnScreenLinks()) {
+    console.error("Sign-in refused: RESEND_API_KEY is not set.");
+    return { ok: false, error: "email not configured" };
+  }
+
   const token = generateSecretToken();
   const expires = new Date(Date.now() + TOKEN_TTL_MS);
 
@@ -39,18 +56,16 @@ export async function requestMagicLink(
     expires,
   });
 
-  const url = absoluteUrl(
-    `/auth/verify?token=${encodeURIComponent(token)}&email=${encodeURIComponent(email)}`,
-  );
+  const params = new URLSearchParams({ token, email, lang: locale });
+  if (next) params.set("next", next);
+  const url = absoluteUrl(`/auth/verify?${params}`);
 
-  // Without Resend configured (local dev), surface the link instead of
-  // silently failing. Guarded on the key being absent, never on NODE_ENV.
-  if (!process.env.RESEND_API_KEY) {
+  if (!canSendEmail) {
     console.log(`\n[magic link] ${email}\n${url}\n`);
     return { ok: true, devLink: url };
   }
 
-  const { subject, html, text } = magicLinkEmail(url);
+  const { subject, html, text } = magicLinkEmail(url, locale);
   const sent = await sendEmail({ to: email, subject, html, text });
 
   if (!sent.ok) return { ok: false, error: sent.error };

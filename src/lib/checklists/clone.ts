@@ -6,6 +6,7 @@ import {
   checklistTemplates,
 } from "@/db/schema";
 import type { Db } from "@/db/seed/types";
+import type { Locale } from "@/i18n/config";
 
 import { dueDateFor } from "./dates";
 
@@ -25,6 +26,7 @@ export async function cloneDefaultChecklist(
     id: string;
     eventType: "wedding" | "quinceanera";
     eventDate: string | null;
+    locale?: Locale;
   },
 ): Promise<number> {
   const existing = await db
@@ -54,6 +56,8 @@ export async function cloneDefaultChecklist(
       id: checklistTemplateTasks.id,
       title: checklistTemplateTasks.title,
       description: checklistTemplateTasks.description,
+      titleEs: checklistTemplateTasks.titleEs,
+      descriptionEs: checklistTemplateTasks.descriptionEs,
       category: checklistTemplateTasks.category,
       monthsBefore: checklistTemplateTasks.monthsBefore,
       sortOrder: checklistTemplateTasks.sortOrder,
@@ -63,12 +67,14 @@ export async function cloneDefaultChecklist(
     .orderBy(asc(checklistTemplateTasks.sortOrder));
 
   if (tasks.length === 0) return 0;
+  const spanish = party.locale === "es";
 
   await db.insert(checklistTasks).values(
     tasks.map((task) => ({
       partyId: party.id,
-      title: task.title,
-      description: task.description,
+      title: spanish && task.titleEs ? task.titleEs : task.title,
+      description:
+        spanish && task.descriptionEs ? task.descriptionEs : task.description,
       category: task.category,
       monthsBefore: task.monthsBefore,
       dueDate: dueDateFor(party.eventDate, task.monthsBefore),

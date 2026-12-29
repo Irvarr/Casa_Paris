@@ -1,0 +1,38 @@
+import { defineMessages } from "../define";
+
+export const court = defineMessages({
+  en: {
+    titleQuince: "Corte de honor",
+    titleWedding: "Wedding party",
+    intro: "Add everyone standing with you, and track who's sponsoring what.",
+    empty: "No one in the court yet. Add your first person below.",
+    addTitle: "Add someone",
+    addSubmit: "Add to court",
+    name: "Name",
+    role: "Role",
+    customRole: "Role name",
+    customRolePlaceholder: "Cake table attendant",
+    sponsoring: "Sponsoring",
+    notAssigned: "Not assigned yet",
+    email: "Email",
+    phone: "Phone",
+    other: "Other",
+  },
+  es: {
+    titleQuince: "Corte de honor",
+    titleWedding: "Cortejo de la boda",
+    intro: "Agrega a quienes te acompañan y lleva la cuenta de quién apadrina qué.",
+    empty: "Todavía no hay nadie en la corte. Agrega a la primera persona abajo.",
+    addTitle: "Agregar a alguien",
+    addSubmit: "Agregar a la corte",
+    name: "Nombre",
+    role: "Papel",
+    customRole: "Nombre del papel",
+    customRolePlaceholder: "Encargada de la mesa de postres",
+    sponsoring: "Apadrina",
+    notAssigned: "Sin asignar",
+    email: "Correo",
+    phone: "Teléfono",
+    other: "Otro",
+  },
+});

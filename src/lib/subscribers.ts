@@ -36,7 +36,9 @@ export async function upsertSubscriber(
     .onConflictDoUpdate({
       target: subscribers.email,
       set: {
-        consent: input.consent ?? false,
+        // Consent only ever turns on here: an unticked box on a later form is
+        // not an unsubscribe.
+        consent: sql`${subscribers.consent} or ${input.consent ?? false}`,
         updatedAt: new Date(),
         tags: sql`(
           select coalesce(jsonb_agg(distinct value), '[]'::jsonb)

@@ -14,7 +14,7 @@ import {
 
 import type { QuizContent, QuizOutcome } from "@/lib/quiz/schema";
 import { users } from "./auth";
-import { quizStatusEnum } from "./enums";
+import { localeEnum, quizStatusEnum } from "./enums";
 
 /**
  * Quiz metadata. Content lives in `quizVersions.content` as JSONB so the
@@ -32,6 +32,9 @@ export const quizzes = pgTable(
     title: text("title").notNull(),
     subtitle: text("subtitle"),
     coverImageUrl: text("cover_image_url"),
+    locale: localeEnum("locale").notNull().default("en"),
+    /** Shared by a quiz and its translations, so each can link to the other. */
+    translationKey: text("translation_key"),
     status: quizStatusEnum("status").notNull().default("draft"),
     publishedVersion: integer("published_version"),
     publishedAt: timestamp("published_at", { withTimezone: true }),

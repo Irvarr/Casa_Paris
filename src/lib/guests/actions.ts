@@ -1,30 +1,22 @@
 "use server";
 
 import { and, eq, isNotNull } from "drizzle-orm";
-import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { getDb } from "@/db";
 import { guestInvites, guests } from "@/db/schema";
-import { getSession } from "@/lib/auth/session";
+import { errorText } from "@/i18n/action";
+import { localePath, type Locale } from "@/i18n/config";
+import { requireActionParty } from "@/lib/auth/require";
 import { inviteEmail } from "@/lib/email/templates/invite";
 import { sendEmail } from "@/lib/email/resend";
 import { absoluteUrl } from "@/lib/env";
+import { isUuid } from "@/lib/ids";
 import type { ActionState } from "@/lib/parties/actions";
-import { getOwnedParty } from "@/lib/parties/queries";
+import { revalidateLocalized } from "@/lib/revalidate";
 import { generateSecretToken } from "@/lib/tokens";
 
 import { parseGuestCsv } from "./csv";
-
-async function requireOwnedParty(partyId: string) {
-  const session = await getSession();
-  if (!session) redirect("/login");
-
-  const party = await getOwnedParty(partyId, session.id);
-  if (!party) redirect("/dashboard");
-  return party;
-}
 
 export interface GuestActionState extends ActionState {
   imported?: number;
@@ -38,8 +30,8 @@ function success(extra: Partial<GuestActionState> = {}): GuestActionState {
 }
 
 const guestSchema = z.object({
-  fullName: z.string().trim().min(1, "A name is required.").max(120),
-  email: z.union([z.email(), z.literal("")]).optional(),
+  fullName: z.string().trim().min(1, "nameRequired").max(120),
+  email: z.union([z.email("emailInvalid"), z.literal("")]).optional(),
   phone: z.string().trim().max(40).optional(),
   maxPlusOnes: z.coerce.number().int().min(0).max(20).default(0),
 });
@@ -48,8 +40,7 @@ export async function addGuestAction(
   _prev: GuestActionState,
   formData: FormData,
 ): Promise<GuestActionState> {
-  const partyId = String(formData.get("partyId") ?? "");
-  const party = await requireOwnedParty(partyId);
+  const { party, t } = await requireActionParty(formData);
 
   const parsed = guestSchema.safeParse({
     fullName: formData.get("fullName"),
@@ -59,7 +50,7 @@ export async function addGuestAction(
   });
 
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Check the form." };
+    return { error: errorText(t, parsed.error.issues) };
   }
 
   await getDb()
@@ -73,7 +64,7 @@ export async function addGuestAction(
       inviteToken: generateSecretToken(16),
     });
 
-  revalidatePath(`/dashboard/parties/${party.id}/guests`);
+  revalidateLocalized(`/dashboard/parties/${party.id}/guests`);
   return success();
 }
 
@@ -81,9 +72,9 @@ export async function updateGuestAction(
   _prev: GuestActionState,
   formData: FormData,
 ): Promise<GuestActionState> {
-  const partyId = String(formData.get("partyId") ?? "");
   const guestId = String(formData.get("guestId") ?? "");
-  const party = await requireOwnedParty(partyId);
+  const { party, t } = await requireActionParty(formData);
+  if (!isUuid(guestId)) return { error: t.errors.checkForm };
 
   const parsed = guestSchema.safeParse({
     fullName: formData.get("fullName"),
@@ -93,7 +84,7 @@ export async function updateGuestAction(
   });
 
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Check the form." };
+    return { error: errorText(t, parsed.error.issues) };
   }
 
   await getDb()
@@ -107,20 +98,20 @@ export async function updateGuestAction(
     })
     .where(and(eq(guests.id, guestId), eq(guests.partyId, party.id)));
 
-  revalidatePath(`/dashboard/parties/${party.id}/guests`);
+  revalidateLocalized(`/dashboard/parties/${party.id}/guests`);
   return success();
 }
 
 export async function removeGuestAction(formData: FormData): Promise<void> {
-  const partyId = String(formData.get("partyId") ?? "");
   const guestId = String(formData.get("guestId") ?? "");
-  const party = await requireOwnedParty(partyId);
+  const { party } = await requireActionParty(formData);
+  if (!isUuid(guestId)) return;
 
   await getDb()
     .delete(guests)
     .where(and(eq(guests.id, guestId), eq(guests.partyId, party.id)));
 
-  revalidatePath(`/dashboard/parties/${party.id}/guests`);
+  revalidateLocalized(`/dashboard/parties/${party.id}/guests`);
 }
 
 /**
@@ -131,15 +122,14 @@ export async function importGuestsAction(
   _prev: GuestActionState,
   formData: FormData,
 ): Promise<GuestActionState> {
-  const partyId = String(formData.get("partyId") ?? "");
-  const party = await requireOwnedParty(partyId);
+  const { party, t } = await requireActionParty(formData);
 
   const raw = String(formData.get("csv") ?? "");
-  if (!raw.trim()) return { error: "Paste a guest list first." };
+  if (!raw.trim()) return { error: t.errors.csvEmpty };
 
   const { guests: parsed, skipped } = parseGuestCsv(raw);
   if (parsed.length === 0) {
-    return { error: "No guests found. Check the format and try again." };
+    return { error: t.errors.csvNoGuests };
   }
 
   const db = getDb();
@@ -181,7 +171,7 @@ export async function importGuestsAction(
     imported += 1;
   }
 
-  revalidatePath(`/dashboard/parties/${party.id}/guests`);
+  revalidateLocalized(`/dashboard/parties/${party.id}/guests`);
   return success({ imported, skipped: skipped.length });
 }
 
@@ -192,6 +182,7 @@ async function sendInviteTo(
     eventType: "wedding" | "quinceanera";
     eventDate: string | null;
     eventLocation: string | null;
+    locale: Locale;
   },
   guest: { id: string; fullName: string; email: string; inviteToken: string },
 ): Promise<boolean> {
@@ -202,7 +193,10 @@ async function sendInviteTo(
     eventType: party.eventType,
     eventDate: party.eventDate,
     eventLocation: party.eventLocation,
-    rsvpUrl: absoluteUrl(`/rsvp/${guest.inviteToken}`),
+    rsvpUrl: absoluteUrl(
+      localePath(party.locale, `/rsvp/${guest.inviteToken}`),
+    ),
+    locale: party.locale,
   });
 
   const result = await sendEmail({ to: guest.email, subject, html, text });
@@ -232,20 +226,18 @@ export async function sendInvitesAction(
   _prev: GuestActionState,
   formData: FormData,
 ): Promise<GuestActionState> {
-  const partyId = String(formData.get("partyId") ?? "");
-  const guestId = formData.get("guestId");
-  const party = await requireOwnedParty(partyId);
+  const guestId = isUuid(formData.get("guestId"))
+    ? String(formData.get("guestId"))
+    : null;
+  const { party, t } = await requireActionParty(formData);
 
   if (!process.env.RESEND_API_KEY) {
-    return {
-      error:
-        "Email isn't configured yet. Add RESEND_API_KEY to send invitations.",
-    };
+    return { error: t.errors.emailNotConfigured };
   }
 
   const db = getDb();
   const conditions = guestId
-    ? and(eq(guests.partyId, party.id), eq(guests.id, String(guestId)))
+    ? and(eq(guests.partyId, party.id), eq(guests.id, guestId))
     : and(eq(guests.partyId, party.id), isNotNull(guests.email));
 
   const recipients = await db
@@ -266,7 +258,7 @@ export async function sendInvitesAction(
   );
 
   if (sendable.length === 0) {
-    return { error: "No one left to invite. Add an email address first." };
+    return { error: t.errors.noOneToInvite };
   }
 
   let sent = 0;
@@ -283,6 +275,6 @@ export async function sendInvitesAction(
     else failed += 1;
   }
 
-  revalidatePath(`/dashboard/parties/${party.id}/guests`);
+  revalidateLocalized(`/dashboard/parties/${party.id}/guests`);
   return success({ sent, failed });
 }

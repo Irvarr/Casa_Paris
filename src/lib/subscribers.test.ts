@@ -83,8 +83,12 @@ describe("upsertSubscriber", () => {
     expect(rows).toHaveLength(1);
   });
 
-  it("updates consent on repeat signup", async () => {
-    await upsertSubscriber(db, { email: "bride@example.com", consent: false });
-    expect((await read("bride@example.com")).consent).toBe(false);
+  it("turns consent on at a repeat signup, and never quietly off", async () => {
+    await upsertSubscriber(db, { email: "madrina@example.com", consent: false });
+    await upsertSubscriber(db, { email: "madrina@example.com", consent: true });
+    expect((await read("madrina@example.com")).consent).toBe(true);
+
+    await upsertSubscriber(db, { email: "madrina@example.com", consent: false });
+    expect((await read("madrina@example.com")).consent).toBe(true);
   });
 });

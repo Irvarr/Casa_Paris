@@ -2,6 +2,17 @@
 
 import { useActionState, useState } from "react";
 
+import { CopyButton, WhatsAppLink } from "@/components/share";
+import {
+  button,
+  EmptyState,
+  field,
+  Field,
+  FormError,
+  FormSuccess,
+} from "@/components/ui";
+import { useLocale, useMessages } from "@/i18n/client";
+import { fmt, plural } from "@/i18n/define";
 import {
   addGuestAction,
   importGuestsAction,
@@ -12,9 +23,6 @@ import {
 } from "@/lib/guests/actions";
 import type { Guest } from "@/lib/guests/queries";
 
-const field =
-  "min-h-[52px] w-full rounded-brand border border-brand-border bg-brand-bg px-4 py-3 outline-none focus:border-brand-primary";
-
 const statusStyles: Record<string, string> = {
   yes: "bg-brand-success/10 text-brand-success",
   no: "bg-brand-danger/10 text-brand-danger",
@@ -22,179 +30,170 @@ const statusStyles: Record<string, string> = {
   pending: "bg-brand-secondary text-brand-text-light",
 };
 
-const statusLabels: Record<string, string> = {
-  yes: "Attending",
-  no: "Declined",
-  maybe: "Maybe",
-  pending: "No reply yet",
-};
+const panel = "rounded-card border border-brand-border p-6";
 
 export function GuestManager({
   partyId,
+  partyName,
   guests,
   rsvpBaseUrl,
+  whatsappTemplate,
 }: {
   partyId: string;
+  partyName: string;
   guests: Guest[];
   rsvpBaseUrl: string;
+  /** In the event's language, which may differ from the owner's. */
+  whatsappTemplate: string;
 }) {
+  const t = useMessages("guests");
+  const common = useMessages("common");
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  async function copyLink(guest: Guest) {
-    try {
-      await navigator.clipboard.writeText(`${rsvpBaseUrl}/${guest.inviteToken}`);
-      setCopiedId(guest.id);
-      setTimeout(() => setCopiedId(null), 2000);
-    } catch {
-      // Clipboard blocked; nothing useful left to try.
-    }
-  }
+  const statusLabels: Record<string, string> = {
+    yes: t.attending,
+    no: t.declined,
+    maybe: t.maybe,
+    pending: t.statusPending,
+  };
 
   return (
     <div className="flex flex-col gap-10">
       <section>
-        <h2 className="text-xl">Guests</h2>
+        <h2 className="text-2xl">{t.guestsHeading}</h2>
         {guests.length === 0 ? (
-          <p className="mt-4 rounded-brand border border-brand-border bg-brand-surface p-8 text-center text-brand-text-light">
-            No guests yet. Add someone below, or paste a list.
-          </p>
+          <div className="mt-4">
+            <EmptyState>{t.empty}</EmptyState>
+          </div>
         ) : (
-          <ul className="mt-4 flex flex-col gap-3">
-            {guests.map((guest) => (
-              <li
-                key={guest.id}
-                className="rounded-brand border border-brand-border bg-brand-surface p-5"
-              >
-                {editingId === guest.id ? (
-                  <div>
-                    <EditGuestForm partyId={partyId} guest={guest} />
-                    <button
-                      type="button"
-                      onClick={() => setEditingId(null)}
-                      className="mt-3 text-sm text-brand-text-light hover:text-brand-accent"
-                    >
-                      Done
-                    </button>
-                  </div>
-                ) : (
-                  <div className="flex flex-wrap items-start justify-between gap-4">
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <p className="text-lg">{guest.fullName}</p>
-                        <span
-                          className={`rounded-full px-2 py-0.5 text-xs ${statusStyles[guest.rsvpStatus]}`}
-                        >
-                          {statusLabels[guest.rsvpStatus]}
-                        </span>
-                        {guest.rsvpStatus === "yes" && guest.plusOnesCount > 0 ? (
-                          <span className="text-xs text-brand-text-light">
-                            +{guest.plusOnesCount}
+          <ul className="mt-4 divide-y divide-brand-border rounded-card border border-brand-border">
+            {guests.map((guest) => {
+              const link = `${rsvpBaseUrl}/${guest.inviteToken}`;
+              return (
+                <li key={guest.id} className="p-5">
+                  {editingId === guest.id ? (
+                    <div>
+                      <EditGuestForm partyId={partyId} guest={guest} />
+                      <button
+                        type="button"
+                        onClick={() => setEditingId(null)}
+                        className={`${button.quiet} mt-3`}
+                      >
+                        {common.done}
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="text-lg font-semibold">{guest.fullName}</p>
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${statusStyles[guest.rsvpStatus]}`}
+                          >
+                            {statusLabels[guest.rsvpStatus]}
+                            {guest.rsvpStatus === "yes" && guest.plusOnesCount > 0
+                              ? ` +${guest.plusOnesCount}`
+                              : ""}
                           </span>
+                          {guest.lastInviteStatus === "bounced" ||
+                          guest.lastInviteStatus === "failed" ? (
+                            <span className="rounded-full bg-brand-danger/10 px-2.5 py-0.5 text-xs font-semibold text-brand-danger">
+                              {guest.lastInviteStatus === "bounced"
+                                ? t.emailBounced
+                                : t.emailFailed}
+                            </span>
+                          ) : null}
+                        </div>
+
+                        <p className="mt-1 text-sm text-brand-text-light">
+                          {[
+                            guest.email,
+                            guest.phone,
+                            guest.maxPlusOnes > 0
+                              ? fmt(t.mayBring, { count: guest.maxPlusOnes })
+                              : null,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ") || t.noContact}
+                        </p>
+                        {guest.dietaryNotes ? (
+                          <p className="mt-1 text-sm text-brand-text-light">
+                            {fmt(t.dietary, { notes: guest.dietaryNotes })}
+                          </p>
                         ) : null}
-                        {guest.lastInviteStatus === "bounced" ||
-                        guest.lastInviteStatus === "failed" ? (
-                          <span className="rounded-full bg-brand-danger/10 px-2 py-0.5 text-xs text-brand-danger">
-                            Email {guest.lastInviteStatus}
-                          </span>
+                        {guest.message ? (
+                          <p className="mt-1 text-sm text-brand-text-light">
+                            “{guest.message}”
+                          </p>
                         ) : null}
                       </div>
 
-                      <p className="mt-1 text-sm text-brand-text-light">
-                        {[
-                          guest.email,
-                          guest.phone,
-                          guest.maxPlusOnes > 0
-                            ? `may bring ${guest.maxPlusOnes}`
-                            : null,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ") || "No contact details"}
-                      </p>
-
-                      {guest.dietaryNotes ? (
-                        <p className="mt-1 text-sm text-brand-text-light">
-                          Dietary: {guest.dietaryNotes}
-                        </p>
-                      ) : null}
-                      {guest.message ? (
-                        <p className="mt-1 text-sm italic text-brand-text-light">
-                          “{guest.message}”
-                        </p>
-                      ) : null}
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => copyLink(guest)}
-                        className="px-3 py-2 text-sm text-brand-accent"
-                      >
-                        {copiedId === guest.id ? "Copied!" : "Copy link"}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setEditingId(guest.id)}
-                        className="px-3 py-2 text-sm text-brand-accent"
-                      >
-                        Edit
-                      </button>
-                      <form action={removeGuestAction}>
-                        <input type="hidden" name="partyId" value={partyId} />
-                        <input type="hidden" name="guestId" value={guest.id} />
+                      <div className="flex flex-wrap items-center">
+                        <WhatsAppLink
+                          compact
+                          text={fmt(whatsappTemplate, {
+                            name: guest.fullName,
+                            event: partyName,
+                            url: link,
+                          })}
+                        />
+                        <CopyButton value={link} />
                         <button
-                          type="submit"
-                          className="px-3 py-2 text-sm text-brand-text-light hover:text-brand-danger"
+                          type="button"
+                          onClick={() => setEditingId(guest.id)}
+                          className={button.quiet}
                         >
-                          Remove
+                          {common.edit}
                         </button>
-                      </form>
+                        <form action={removeGuestAction}>
+                          <input type="hidden" name="partyId" value={partyId} />
+                          <input type="hidden" name="guestId" value={guest.id} />
+                          <button
+                            type="submit"
+                            className={`${button.quiet} hover:text-brand-danger`}
+                          >
+                            {common.remove}
+                          </button>
+                        </form>
+                      </div>
                     </div>
-                  </div>
-                )}
-              </li>
-            ))}
+                  )}
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>
 
-      <section className="rounded-brand border border-brand-border p-6">
-        <h2 className="text-xl">Add a guest</h2>
-        <div className="mt-6">
+      <section className={panel}>
+        <h2 className="text-2xl">{t.addTitle}</h2>
+        <div className="mt-5">
           <AddGuestForm partyId={partyId} />
         </div>
       </section>
 
-      <section className="rounded-brand border border-brand-border p-6">
-        <h2 className="text-xl">Import a list</h2>
-        <p className="mt-2 text-sm text-brand-text-light">
-          Paste rows from a spreadsheet. A header row is optional; columns can be
-          in any order. Guests already on the list are matched by email and
-          updated rather than duplicated.
-        </p>
-        <div className="mt-6">
-          <ImportForm partyId={partyId} />
+      <section className={panel}>
+        <h2 className="text-2xl">{t.sendTitle}</h2>
+        <p className="mt-2 text-brand-text-light">{t.sendBody}</p>
+        <div className="mt-4">
+          <SendInvitesForm partyId={partyId} />
         </div>
       </section>
 
-      <section className="rounded-brand border border-brand-border p-6">
-        <h2 className="text-xl">Send invitations</h2>
-        <p className="mt-2 text-sm text-brand-text-light">
-          Emails everyone with an address who hasn&rsquo;t been invited yet.
-        </p>
-        <div className="mt-4">
-          <SendInvitesForm partyId={partyId} />
+      <section className={panel}>
+        <h2 className="text-2xl">{t.importTitle}</h2>
+        <p className="mt-2 text-brand-text-light">{t.importBody}</p>
+        <div className="mt-5">
+          <ImportForm partyId={partyId} />
         </div>
       </section>
     </div>
   );
 }
 
-/**
- * Remounts the fields after each successful add via the changing key, so the
- * next guest starts from a blank form instead of the previous entry.
- */
+/** The changing key gives the next guest a blank form after each add. */
 function AddGuestForm({ partyId }: { partyId: string }) {
+  const t = useMessages("guests");
   const [state, action, pending] = useActionState<GuestActionState, FormData>(
     addGuestAction,
     {},
@@ -207,18 +206,13 @@ function AddGuestForm({ partyId }: { partyId: string }) {
       pending={pending}
       error={state.error}
       partyId={partyId}
-      submitLabel="Add guest"
+      submitLabel={t.addSubmit}
     />
   );
 }
 
-function EditGuestForm({
-  partyId,
-  guest,
-}: {
-  partyId: string;
-  guest: Guest;
-}) {
+function EditGuestForm({ partyId, guest }: { partyId: string; guest: Guest }) {
+  const common = useMessages("common");
   const [state, action, pending] = useActionState<GuestActionState, FormData>(
     updateGuestAction,
     {},
@@ -231,18 +225,9 @@ function EditGuestForm({
       error={state.error}
       partyId={partyId}
       guest={guest}
-      submitLabel="Save"
+      submitLabel={common.save}
     />
   );
-}
-
-interface GuestFieldsProps {
-  formAction: (formData: FormData) => void;
-  pending: boolean;
-  error?: string;
-  partyId: string;
-  guest?: Guest;
-  submitLabel: string;
 }
 
 function GuestFields({
@@ -252,7 +237,16 @@ function GuestFields({
   partyId,
   guest,
   submitLabel,
-}: GuestFieldsProps) {
+}: {
+  formAction: (formData: FormData) => void;
+  pending: boolean;
+  error?: string;
+  partyId: string;
+  guest?: Guest;
+  submitLabel: string;
+}) {
+  const t = useMessages("guests");
+  const common = useMessages("common");
   const id = guest?.id ?? "new";
 
   return (
@@ -261,61 +255,38 @@ function GuestFields({
       {guest ? <input type="hidden" name="guestId" value={guest.id} /> : null}
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <label htmlFor={`gname-${id}`} className="text-sm text-brand-text-light">
-            Name
-          </label>
+        <Field id={`gname-${id}`} label={t.name}>
           <input
             id={`gname-${id}`}
             name="fullName"
             required
             maxLength={120}
             defaultValue={guest?.fullName}
-            className={`${field} mt-2`}
+            className={field}
           />
-        </div>
-        <div>
-          <label
-            htmlFor={`gemail-${id}`}
-            className="text-sm text-brand-text-light"
-          >
-            Email
-          </label>
+        </Field>
+        <Field id={`gemail-${id}`} label={t.email}>
           <input
             id={`gemail-${id}`}
             name="email"
             type="email"
             defaultValue={guest?.email ?? ""}
-            placeholder="Needed to send an invite"
-            className={`${field} mt-2`}
+            placeholder={t.emailPlaceholder}
+            className={field}
           />
-        </div>
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <label
-            htmlFor={`gphone-${id}`}
-            className="text-sm text-brand-text-light"
-          >
-            Phone
-          </label>
+        </Field>
+        <Field id={`gphone-${id}`} label={t.phone}>
           <input
             id={`gphone-${id}`}
             name="phone"
+            type="tel"
             maxLength={40}
             defaultValue={guest?.phone ?? ""}
-            placeholder="Optional"
-            className={`${field} mt-2`}
+            placeholder={common.optional}
+            className={field}
           />
-        </div>
-        <div>
-          <label
-            htmlFor={`gplus-${id}`}
-            className="text-sm text-brand-text-light"
-          >
-            Plus-ones allowed
-          </label>
+        </Field>
+        <Field id={`gplus-${id}`} label={t.plusOnes}>
           <input
             id={`gplus-${id}`}
             name="maxPlusOnes"
@@ -323,24 +294,16 @@ function GuestFields({
             min={0}
             max={20}
             defaultValue={guest?.maxPlusOnes ?? 0}
-            className={`${field} mt-2`}
+            className={field}
           />
-        </div>
+        </Field>
       </div>
 
-      {error ? (
-        <p role="alert" className="text-sm text-brand-danger">
-          {error}
-        </p>
-      ) : null}
+      <FormError>{error}</FormError>
 
       <div>
-        <button
-          type="submit"
-          disabled={pending}
-          className="min-h-[52px] rounded-brand bg-brand-primary px-6 py-3 text-white transition-colors hover:bg-brand-accent disabled:opacity-40"
-        >
-          {pending ? "Saving…" : submitLabel}
+        <button type="submit" disabled={pending} className={button.primary}>
+          {pending ? common.saving : submitLabel}
         </button>
       </div>
     </form>
@@ -348,6 +311,8 @@ function GuestFields({
 }
 
 function ImportForm({ partyId }: { partyId: string }) {
+  const t = useMessages("guests");
+  const locale = useLocale();
   const [state, action, pending] = useActionState<GuestActionState, FormData>(
     importGuestsAction,
     {},
@@ -357,37 +322,31 @@ function ImportForm({ partyId }: { partyId: string }) {
     <form action={action} className="flex flex-col gap-4">
       <input type="hidden" name="partyId" value={partyId} />
       <label htmlFor="csv" className="sr-only">
-        Guest list
+        {t.importLabel}
       </label>
       <textarea
         id="csv"
         name="csv"
         rows={6}
-        placeholder={"Name, Email, Phone, Plus Ones\nAna López, ana@example.com, 555-0100, 2"}
-        className="w-full rounded-brand border border-brand-border bg-brand-bg px-4 py-3 font-mono text-sm outline-none focus:border-brand-primary"
+        placeholder={t.importPlaceholder}
+        className={`${field} font-mono text-sm`}
       />
 
-      {state.error ? (
-        <p role="alert" className="text-sm text-brand-danger">
-          {state.error}
-        </p>
-      ) : null}
-
+      <FormError>{state.error}</FormError>
       {state.ok && state.imported !== undefined ? (
-        <p className="text-sm text-brand-success">
-          Imported {state.imported}{" "}
-          {state.imported === 1 ? "guest" : "guests"}
-          {state.skipped ? `, skipped ${state.skipped}` : ""}.
-        </p>
+        <FormSuccess>
+          {[
+            plural(locale, t.imported, state.imported),
+            state.skipped ? fmt(t.skipped, { count: state.skipped }) : null,
+          ]
+            .filter(Boolean)
+            .join(", ")}
+        </FormSuccess>
       ) : null}
 
       <div>
-        <button
-          type="submit"
-          disabled={pending}
-          className="min-h-[52px] rounded-brand border border-brand-border px-6 py-3 text-brand-accent transition-colors hover:bg-brand-secondary disabled:opacity-40"
-        >
-          {pending ? "Importing…" : "Import guests"}
+        <button type="submit" disabled={pending} className={button.secondary}>
+          {pending ? t.importing : t.importSubmit}
         </button>
       </div>
     </form>
@@ -395,6 +354,8 @@ function ImportForm({ partyId }: { partyId: string }) {
 }
 
 function SendInvitesForm({ partyId }: { partyId: string }) {
+  const t = useMessages("guests");
+  const locale = useLocale();
   const [state, action, pending] = useActionState<GuestActionState, FormData>(
     sendInvitesAction,
     {},
@@ -404,26 +365,21 @@ function SendInvitesForm({ partyId }: { partyId: string }) {
     <form action={action} className="flex flex-col gap-3">
       <input type="hidden" name="partyId" value={partyId} />
 
-      {state.error ? (
-        <p role="alert" className="text-sm text-brand-danger">
-          {state.error}
-        </p>
-      ) : null}
-
+      <FormError>{state.error}</FormError>
       {state.ok && state.sent !== undefined ? (
-        <p className="text-sm text-brand-success">
-          Sent {state.sent} {state.sent === 1 ? "invitation" : "invitations"}
-          {state.failed ? `, ${state.failed} failed` : ""}.
-        </p>
+        <FormSuccess>
+          {[
+            plural(locale, t.sent, state.sent),
+            state.failed ? fmt(t.failed, { count: state.failed }) : null,
+          ]
+            .filter(Boolean)
+            .join(", ")}
+        </FormSuccess>
       ) : null}
 
       <div>
-        <button
-          type="submit"
-          disabled={pending}
-          className="min-h-[52px] rounded-brand bg-brand-primary px-6 py-3 text-white transition-colors hover:bg-brand-accent disabled:opacity-40"
-        >
-          {pending ? "Sending…" : "Send invitations"}
+        <button type="submit" disabled={pending} className={button.primary}>
+          {pending ? t.sending : t.sendSubmit}
         </button>
       </div>
     </form>

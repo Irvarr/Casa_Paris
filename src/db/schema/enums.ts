@@ -30,3 +30,5 @@ export const roleCategoryEnum = pgEnum("role_category", [
   "officiant",
   "other",
 ]);
+
+export const localeEnum = pgEnum("locale", ["en", "es"]);

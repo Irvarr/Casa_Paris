@@ -2,6 +2,9 @@
 
 import { useState } from "react";
 
+import { button } from "@/components/ui";
+import { useMessages } from "@/i18n/client";
+import { fmt } from "@/i18n/define";
 import { capture } from "@/lib/analytics/posthog-client";
 import { AnalyticsEvent } from "@/lib/analytics/events";
 
@@ -13,6 +16,7 @@ interface ShareButtonProps {
 }
 
 export function ShareButton({ quizSlug, resultTitle, url }: ShareButtonProps) {
+  const t = useMessages("quiz");
   const [copied, setCopied] = useState(false);
 
   async function share() {
@@ -21,7 +25,7 @@ export function ShareButton({ quizSlug, resultTitle, url }: ShareButtonProps) {
       result_token: url.split("/").pop(),
     });
 
-    const text = `${resultTitle} — take the quiz:`;
+    const text = fmt(t.shareText, { title: resultTitle });
 
     if (navigator.share) {
       try {
@@ -45,9 +49,9 @@ export function ShareButton({ quizSlug, resultTitle, url }: ShareButtonProps) {
     <button
       type="button"
       onClick={share}
-      className="rounded-brand border border-brand-border px-6 py-3 text-brand-accent transition-colors hover:bg-brand-secondary"
+      className={button.secondary}
     >
-      {copied ? "Link copied!" : "Share my result"}
+      {copied ? t.linkCopied : t.share}
     </button>
   );
 }

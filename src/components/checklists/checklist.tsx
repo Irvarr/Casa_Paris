@@ -2,6 +2,9 @@
 
 import { useActionState, useState } from "react";
 
+import { button, EmptyState, field, Field, FormError } from "@/components/ui";
+import { useLocale, useMessages } from "@/i18n/client";
+import { fmt } from "@/i18n/define";
 import {
   addTaskAction,
   removeTaskAction,
@@ -20,15 +23,15 @@ interface ChecklistProps {
   todayIso: string;
 }
 
-const field =
-  "min-h-[52px] w-full rounded-brand border border-brand-border bg-brand-bg px-4 py-3 outline-none focus:border-brand-primary";
-
 export function Checklist({
   partyId,
   tasks,
   assignees,
   todayIso,
 }: ChecklistProps) {
+  const t = useMessages("checklist");
+  const common = useMessages("common");
+  const locale = useLocale();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [hideComplete, setHideComplete] = useState(false);
 
@@ -36,7 +39,7 @@ export function Checklist({
   const groups = new Map<string, ChecklistTask[]>();
   for (const task of tasks) {
     if (hideComplete && task.isComplete) continue;
-    const label = milestoneLabel(task.monthsBefore);
+    const label = milestoneLabel(task.monthsBefore, locale);
     groups.set(label, [...(groups.get(label) ?? []), task]);
   }
 
@@ -47,26 +50,20 @@ export function Checklist({
           type="checkbox"
           checked={hideComplete}
           onChange={(event) => setHideComplete(event.target.checked)}
+          className="size-5 accent-brand-primary"
         />
-        Hide completed
+        {t.hideCompleted}
       </label>
 
       {tasks.length === 0 ? (
-        <p className="rounded-brand border border-brand-border bg-brand-surface p-8 text-center text-brand-text-light">
-          No tasks yet. Add your first one below.
-        </p>
+        <EmptyState>{t.empty}</EmptyState>
       ) : (
         [...groups.entries()].map(([label, groupTasks]) => (
           <section key={label}>
-            <h2 className="text-sm uppercase tracking-widest text-brand-text-light">
-              {label}
-            </h2>
-            <ul className="mt-3 flex flex-col gap-2">
+            <h2 className="text-2xl">{label}</h2>
+            <ul className="mt-3 divide-y divide-brand-border rounded-card border border-brand-border">
               {groupTasks.map((task) => (
-                <li
-                  key={task.id}
-                  className="rounded-brand border border-brand-border bg-brand-surface p-4"
-                >
+                <li key={task.id} className="p-4">
                   {editingId === task.id ? (
                     <div>
                       <EditTaskForm
@@ -77,9 +74,9 @@ export function Checklist({
                       <button
                         type="button"
                         onClick={() => setEditingId(null)}
-                        className="mt-3 text-sm text-brand-text-light hover:text-brand-accent"
+                        className={`${button.quiet} mt-3`}
                       >
-                        Done
+                        {common.done}
                       </button>
                     </div>
                   ) : (
@@ -99,8 +96,8 @@ export function Checklist({
         ))
       )}
 
-      <section className="rounded-brand border border-brand-border p-6">
-        <h2 className="text-xl">Add a task</h2>
+      <section className="rounded-card border border-brand-border p-6">
+        <h2 className="text-2xl">{t.addTitle}</h2>
         <div className="mt-6">
           <AddTaskForm partyId={partyId} assignees={assignees} />
         </div>
@@ -124,9 +121,12 @@ function TaskRow({
   total: number;
   onEdit: () => void;
 }) {
+  const t = useMessages("checklist");
+  const common = useMessages("common");
+  const locale = useLocale();
   const overdue =
     !task.isComplete && task.dueDate !== null && task.dueDate < todayIso;
-  const due = formatCalendarDate(task.dueDate);
+  const due = formatCalendarDate(task.dueDate, locale);
 
   return (
     <div className="flex flex-wrap items-start justify-between gap-3">
@@ -142,11 +142,11 @@ function TaskRow({
           <button
             type="submit"
             aria-label={
-              task.isComplete
-                ? `Mark ${task.title} as not done`
-                : `Mark ${task.title} as done`
+              fmt(task.isComplete ? t.markNotDone : t.markDone, {
+                name: task.title,
+              })
             }
-            className={`flex h-6 w-6 items-center justify-center rounded-full border text-sm transition-colors ${
+            className={`flex size-7 cursor-pointer items-center justify-center rounded-full border text-sm transition-colors ${
               task.isComplete
                 ? "border-brand-success bg-brand-success text-white"
                 : "border-brand-border hover:border-brand-primary"
@@ -173,7 +173,7 @@ function TaskRow({
           <div className="mt-1 flex flex-wrap gap-x-3 text-sm">
             {due ? (
               <span className={overdue ? "text-brand-danger" : "text-brand-text-light"}>
-                {overdue ? `Overdue · ${due}` : `Due ${due}`}
+                {fmt(overdue ? t.overdueOn : t.due, { date: due })}
               </span>
             ) : null}
             {task.assigneeName ? (
@@ -193,8 +193,8 @@ function TaskRow({
           <button
             type="submit"
             disabled={index === 0}
-            aria-label={`Move ${task.title} up`}
-            className="px-2 py-2 text-brand-text-light hover:text-brand-accent disabled:opacity-25"
+            aria-label={fmt(common.moveUp, { name: task.title })}
+            className={`${button.quiet} disabled:opacity-25`}
           >
             ↑
           </button>
@@ -206,8 +206,8 @@ function TaskRow({
           <button
             type="submit"
             disabled={index === total - 1}
-            aria-label={`Move ${task.title} down`}
-            className="px-2 py-2 text-brand-text-light hover:text-brand-accent disabled:opacity-25"
+            aria-label={fmt(common.moveDown, { name: task.title })}
+            className={`${button.quiet} disabled:opacity-25`}
           >
             ↓
           </button>
@@ -215,18 +215,18 @@ function TaskRow({
         <button
           type="button"
           onClick={onEdit}
-          className="px-3 py-2 text-sm text-brand-accent"
+          className={button.quiet}
         >
-          Edit
+          {common.edit}
         </button>
         <form action={removeTaskAction}>
           <input type="hidden" name="partyId" value={partyId} />
           <input type="hidden" name="taskId" value={task.id} />
           <button
             type="submit"
-            className="px-3 py-2 text-sm text-brand-text-light hover:text-brand-danger"
+            className={`${button.quiet} hover:text-brand-danger`}
           >
-            Remove
+            {common.remove}
           </button>
         </form>
       </div>
@@ -241,6 +241,7 @@ function AddTaskForm({
   partyId: string;
   assignees: { id: string; fullName: string }[];
 }) {
+  const t = useMessages("checklist");
   const [state, action, pending] = useActionState<ActionState, FormData>(
     addTaskAction,
     {},
@@ -254,7 +255,7 @@ function AddTaskForm({
       error={state.error}
       partyId={partyId}
       assignees={assignees}
-      submitLabel="Add task"
+      submitLabel={t.addSubmit}
     />
   );
 }
@@ -268,6 +269,7 @@ function EditTaskForm({
   task: ChecklistTask;
   assignees: { id: string; fullName: string }[];
 }) {
+  const common = useMessages("common");
   const [state, action, pending] = useActionState<ActionState, FormData>(
     updateTaskAction,
     {},
@@ -281,7 +283,7 @@ function EditTaskForm({
       partyId={partyId}
       task={task}
       assignees={assignees}
-      submitLabel="Save"
+      submitLabel={common.save}
     />
   );
 }
@@ -303,6 +305,8 @@ function TaskFields({
   assignees: { id: string; fullName: string }[];
   submitLabel: string;
 }) {
+  const t = useMessages("checklist");
+  const common = useMessages("common");
   const id = task?.id ?? "new";
 
   return (
@@ -310,83 +314,60 @@ function TaskFields({
       <input type="hidden" name="partyId" value={partyId} />
       {task ? <input type="hidden" name="taskId" value={task.id} /> : null}
 
-      <div>
-        <label htmlFor={`title-${id}`} className="text-sm text-brand-text-light">
-          Task
-        </label>
+      <Field id={`title-${id}`} label={t.task}>
         <input
           id={`title-${id}`}
           name="title"
           required
           maxLength={200}
           defaultValue={task?.title}
-          className={`${field} mt-2`}
+          className={field}
         />
-      </div>
+      </Field>
 
-      <div>
-        <label htmlFor={`desc-${id}`} className="text-sm text-brand-text-light">
-          Notes
-        </label>
+      <Field id={`desc-${id}`} label={t.notes}>
         <input
           id={`desc-${id}`}
           name="description"
           maxLength={1000}
           defaultValue={task?.description ?? ""}
-          placeholder="Optional"
-          className={`${field} mt-2`}
+          placeholder={common.optional}
+          className={field}
         />
-      </div>
+      </Field>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <label htmlFor={`due-${id}`} className="text-sm text-brand-text-light">
-            Due date
-          </label>
+        <Field id={`due-${id}`} label={t.dueDate}>
           <input
             id={`due-${id}`}
             name="dueDate"
             type="date"
             defaultValue={task?.dueDate ?? ""}
-            className={`${field} mt-2`}
+            className={field}
           />
-        </div>
-        <div>
-          <label
-            htmlFor={`assignee-${id}`}
-            className="text-sm text-brand-text-light"
-          >
-            Assign to
-          </label>
+        </Field>
+        <Field id={`assignee-${id}`} label={t.assignTo}>
           <select
             id={`assignee-${id}`}
             name="assignedCourtMemberId"
             defaultValue={task?.assignedCourtMemberId ?? ""}
-            className={`${field} mt-2`}
+            className={field}
           >
-            <option value="">Nobody yet</option>
+            <option value="">{t.nobody}</option>
             {assignees.map((assignee) => (
               <option key={assignee.id} value={assignee.id}>
                 {assignee.fullName}
               </option>
             ))}
           </select>
-        </div>
+        </Field>
       </div>
 
-      {error ? (
-        <p role="alert" className="text-sm text-brand-danger">
-          {error}
-        </p>
-      ) : null}
+      <FormError>{error}</FormError>
 
       <div>
-        <button
-          type="submit"
-          disabled={pending}
-          className="min-h-[52px] rounded-brand bg-brand-primary px-6 py-3 text-white transition-colors hover:bg-brand-accent disabled:opacity-40"
-        >
-          {pending ? "Saving…" : submitLabel}
+        <button type="submit" disabled={pending} className={button.primary}>
+          {pending ? common.saving : submitLabel}
         </button>
       </div>
     </form>

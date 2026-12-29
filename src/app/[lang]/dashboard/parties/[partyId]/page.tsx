@@ -1,0 +1,144 @@
+import type { Metadata } from "next";
+
+import { Link } from "@/i18n/client";
+import type { Locale } from "@/i18n/config";
+import { fmt, plural } from "@/i18n/define";
+import { formatDate } from "@/i18n/format";
+import type { Messages } from "@/i18n/messages";
+import { getI18n } from "@/i18n/server";
+import { requirePartyPage } from "@/lib/auth/require";
+import {
+  listChecklistTasks,
+  summarizeChecklist,
+} from "@/lib/checklists/queries";
+import { listGuests, summarize } from "@/lib/guests/queries";
+import { listCourtMembers } from "@/lib/parties/queries";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return { title: t.party.yourEvents };
+}
+
+function countdown(
+  eventDate: string | null,
+  locale: Locale,
+  t: Messages["party"],
+): string | null {
+  if (!eventDate) return null;
+  const today = new Date().toISOString().slice(0, 10);
+  const days = Math.round(
+    (Date.parse(eventDate) - Date.parse(today)) / 86_400_000,
+  );
+  if (days < 0) return t.passed;
+  if (days === 0) return t.today;
+  if (days === 1) return t.tomorrow;
+  return fmt(t.daysToGo, { count: days.toLocaleString(locale) });
+}
+
+export default async function PartyPage({
+  params,
+}: PageProps<"/[lang]/dashboard/parties/[partyId]">) {
+  const { party, locale, t } = await requirePartyPage(params);
+
+  const [court, guests, tasks] = await Promise.all([
+    listCourtMembers(party.id),
+    listGuests(party.id),
+    listChecklistTasks(party.id),
+  ]);
+  const rsvp = summarize(guests);
+  const progress = summarizeChecklist(tasks);
+  const base = `/dashboard/parties/${party.id}`;
+
+  const sections = [
+    {
+      href: `${base}/court`,
+      title: t.party.courtTitle,
+      status:
+        court.length === 0
+          ? t.party.noCourt
+          : plural(locale, t.party.members, court.length),
+    },
+    {
+      href: `${base}/guests`,
+      title: t.party.guestsTitle,
+      status:
+        rsvp.total === 0
+          ? t.party.noGuests
+          : fmt(t.party.guestsLine, {
+              attending: rsvp.attending,
+              pending: rsvp.pending,
+            }),
+    },
+    {
+      href: `${base}/checklist`,
+      title: t.party.checklistTitle,
+      status:
+        progress.total === 0
+          ? t.party.noTasks
+          : [
+              fmt(t.party.tasksLine, {
+                complete: progress.complete,
+                total: progress.total,
+              }),
+              progress.overdue > 0
+                ? fmt(t.party.overdue, { count: progress.overdue })
+                : null,
+            ]
+              .filter(Boolean)
+              .join(" · "),
+    },
+    {
+      href: `${base}/settings`,
+      title: t.party.settingsTitle,
+      status: t.party.settingsBody,
+    },
+  ];
+
+  return (
+    <main className="mx-auto max-w-5xl px-6 py-12">
+      <Link
+        href="/dashboard"
+        className="text-sm text-brand-text-light transition-colors hover:text-brand-accent"
+      >
+        ← {t.party.yourEvents}
+      </Link>
+
+      <p className="mt-4 font-semibold text-brand-accent">
+        {t.common[party.eventType]}
+      </p>
+      <h1 className="mt-1 text-4xl sm:text-5xl">{party.name}</h1>
+      <p className="mt-3 text-brand-text-light">
+        {[
+          formatDate(party.eventDate, locale, "full") ?? t.common.dateNotSet,
+          party.eventLocation,
+          countdown(party.eventDate, locale, t.party),
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+      </p>
+
+      <ul className="mt-10 grid gap-4 sm:grid-cols-2">
+        {sections.map((section) => (
+          <li key={section.href}>
+            <Link
+              href={section.href}
+              className="block h-full rounded-card border border-brand-border bg-brand-surface p-6 transition-colors hover:border-brand-primary"
+            >
+              <h2 className="text-2xl">{section.title}</h2>
+              <p className="mt-1 text-brand-text-light">{section.status}</p>
+            </Link>
+          </li>
+        ))}
+      </ul>
+
+      {party.notes ? (
+        <section className="mt-8">
+          <h2 className="text-2xl">{t.party.notesTitle}</h2>
+          <p className="mt-2 max-w-2xl whitespace-pre-wrap text-brand-text-light">
+            {party.notes}
+          </p>
+        </section>
+      ) : null}
+    </main>
+  );
+}

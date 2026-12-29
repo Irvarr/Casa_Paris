@@ -1,5 +1,7 @@
 "use client";
 
+import { button } from "@/components/ui";
+import { useMessages } from "@/i18n/client";
 import type { QuizQuestion } from "@/lib/quiz/schema";
 import { AnswerButton } from "./answer-button";
 import { ProgressBar } from "./progress-bar";
@@ -27,6 +29,7 @@ export function QuestionCard({
   isLast,
   submitting,
 }: QuestionCardProps) {
+  const t = useMessages("quiz");
   return (
     <div className="mx-auto flex min-h-dvh max-w-2xl flex-col px-6 pt-10">
       <ProgressBar current={index + 1} total={total} />
@@ -54,18 +57,18 @@ export function QuestionCard({
           type="button"
           onClick={onBack}
           disabled={index === 0 || submitting}
-          className="rounded-brand px-4 py-3 text-brand-text-light transition-colors hover:text-brand-accent disabled:invisible"
+          className={`${button.quiet} disabled:invisible`}
         >
-          Back
+          {t.back}
         </button>
 
         <button
           type="button"
           onClick={onNext}
           disabled={!selectedOptionId || submitting}
-          className="rounded-brand bg-brand-primary px-6 py-3 text-white transition-colors hover:bg-brand-accent disabled:cursor-not-allowed disabled:opacity-40"
+          className={button.primary}
         >
-          {submitting ? "Scoring…" : isLast ? "See my results" : "Next"}
+          {submitting ? t.scoring : isLast ? t.seeResults : t.next}
         </button>
       </div>
     </div>

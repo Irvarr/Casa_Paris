@@ -15,6 +15,13 @@
       "when": 1785913308149,
       "tag": "0001_quiz_response_email",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798530859877,
+      "tag": "0002_platform_foundation",
+      "breakpoints": true
     }
   ]
 }

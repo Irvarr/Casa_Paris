@@ -2,6 +2,8 @@
 
 import { useActionState, useState } from "react";
 
+import { button, field, Field, FormError } from "@/components/ui";
+import { useMessages } from "@/i18n/client";
 import type { ActionState } from "@/lib/parties/actions";
 import type {
   CourtMember,
@@ -22,9 +24,6 @@ interface CourtMemberFormProps {
   member?: CourtMember;
   submitLabel: string;
 }
-
-const field =
-  "min-h-[52px] w-full rounded-brand border border-brand-border bg-brand-bg px-4 py-3 outline-none focus:border-brand-primary";
 
 export function CourtMemberForm({
   action,
@@ -83,6 +82,8 @@ function Fields({
   member,
   submitLabel,
 }: FieldsProps) {
+  const t = useMessages("court");
+  const common = useMessages("common");
   const [roleKey, setRoleKey] = useState(member?.roleKey ?? roles[0]?.key ?? "");
   const id = member?.id ?? "new";
 
@@ -100,30 +101,23 @@ function Fields({
       ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <label htmlFor={`name-${id}`} className="text-sm text-brand-text-light">
-            Name
-          </label>
+        <Field id={`name-${id}`} label={t.name}>
           <input
             id={`name-${id}`}
             name="fullName"
             required
             maxLength={120}
             defaultValue={member?.fullName}
-            className={`${field} mt-2`}
+            className={field}
           />
-        </div>
-
-        <div>
-          <label htmlFor={`role-${id}`} className="text-sm text-brand-text-light">
-            Role
-          </label>
+        </Field>
+        <Field id={`role-${id}`} label={t.role}>
           <select
             id={`role-${id}`}
             name="roleKey"
             value={roleKey}
             onChange={(event) => setRoleKey(event.target.value)}
-            className={`${field} mt-2`}
+            className={field}
           >
             {roles.map((option) => (
               <option key={option.key} value={option.key}>
@@ -131,100 +125,69 @@ function Fields({
               </option>
             ))}
           </select>
-        </div>
+        </Field>
       </div>
 
       {showCustomLabel ? (
-        <div>
-          <label
-            htmlFor={`custom-${id}`}
-            className="text-sm text-brand-text-light"
-          >
-            Role name
-          </label>
+        <Field id={`custom-${id}`} label={t.customRole}>
           <input
             id={`custom-${id}`}
             name="customRoleLabel"
             maxLength={80}
             defaultValue={member?.customRoleLabel ?? ""}
-            placeholder="Cake table attendant"
-            className={`${field} mt-2`}
+            placeholder={t.customRolePlaceholder}
+            className={field}
           />
-        </div>
+        </Field>
       ) : null}
 
       {showSponsorship ? (
-        <div>
-          <label
-            htmlFor={`sponsor-${id}`}
-            className="text-sm text-brand-text-light"
-          >
-            Sponsoring
-          </label>
+        <Field id={`sponsor-${id}`} label={t.sponsoring}>
           <select
             id={`sponsor-${id}`}
             name="sponsorshipCategoryKey"
             defaultValue={member?.sponsorshipCategoryKey ?? ""}
-            className={`${field} mt-2`}
+            className={field}
           >
-            <option value="">Not assigned yet</option>
+            <option value="">{t.notAssigned}</option>
             {sponsorships.map((option) => (
               <option key={option.key} value={option.key}>
                 {option.label}
               </option>
             ))}
           </select>
-        </div>
+        </Field>
       ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <label
-            htmlFor={`email-${id}`}
-            className="text-sm text-brand-text-light"
-          >
-            Email
-          </label>
+        <Field id={`email-${id}`} label={t.email}>
           <input
             id={`email-${id}`}
             name="email"
             type="email"
             defaultValue={member?.email ?? ""}
-            placeholder="Optional"
-            className={`${field} mt-2`}
+            placeholder={common.optional}
+            className={field}
           />
-        </div>
-        <div>
-          <label
-            htmlFor={`phone-${id}`}
-            className="text-sm text-brand-text-light"
-          >
-            Phone
-          </label>
+        </Field>
+        <Field id={`phone-${id}`} label={t.phone}>
           <input
             id={`phone-${id}`}
             name="phone"
+            type="tel"
             maxLength={40}
             defaultValue={member?.phone ?? ""}
-            placeholder="Optional"
-            className={`${field} mt-2`}
+            placeholder={common.optional}
+            className={field}
           />
-        </div>
+        </Field>
       </div>
 
-      {error ? (
-        <p role="alert" className="text-sm text-brand-danger">
-          {error}
-        </p>
-      ) : null}
+      <FormError>{error}</FormError>
 
       <div>
-        <button
-          type="submit"
-          disabled={pending}
-          className="min-h-[52px] rounded-brand bg-brand-primary px-6 py-3 text-white transition-colors hover:bg-brand-accent disabled:opacity-40"
-        >
-          {pending ? "Saving…" : submitLabel}
+        <button type="submit" disabled={pending} className={button.primary}>
+          {pending ? common.saving : submitLabel}
         </button>
       </div>
     </form>

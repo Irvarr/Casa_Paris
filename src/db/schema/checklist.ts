@@ -33,6 +33,8 @@ export const checklistTemplateTasks = pgTable(
       .references(() => checklistTemplates.id, { onDelete: "cascade" }),
     title: text("title").notNull(),
     description: text("description"),
+    titleEs: text("title_es"),
+    descriptionEs: text("description_es"),
     /** e.g. "venue", "attire", "flowers", "photography". */
     category: text("category"),
     /** Milestone offset: 12, 9, 6, 3, 1 months before the event. */

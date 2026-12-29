@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 
 import { getDb, isDatabaseConfigured } from "@/db";
 import type { Db } from "@/db/seed/types";
+import type { Locale } from "@/i18n/config";
 import { quizResponses, quizVersions, quizzes } from "@/db/schema";
 import { parseQuizContent, type QuizContent, type QuizOutcome } from "./schema";
 
@@ -12,6 +13,8 @@ export interface PublishedQuiz {
   title: string;
   subtitle: string | null;
   coverImageUrl: string | null;
+  locale: Locale;
+  translationKey: string | null;
   version: number;
   versionId: string;
   content: QuizContent;
@@ -28,6 +31,7 @@ export interface QuizSummary {
 /** Published quizzes only — drafts are never reachable from a public route. */
 export async function listPublishedQuizzes(
   injected?: Db,
+  locale?: Locale,
 ): Promise<QuizSummary[]> {
   if (!injected && !isDatabaseConfigured()) return [];
   const db = injected ?? getDb();
@@ -48,7 +52,12 @@ export async function listPublishedQuizzes(
         eq(quizVersions.version, quizzes.publishedVersion),
       ),
     )
-    .where(eq(quizzes.status, "published"));
+    .where(
+      and(
+        eq(quizzes.status, "published"),
+        locale ? eq(quizzes.locale, locale) : undefined,
+      ),
+    );
 
   return rows.map((row) => ({
     slug: row.slug,
@@ -73,6 +82,8 @@ export async function getPublishedQuiz(
       title: quizzes.title,
       subtitle: quizzes.subtitle,
       coverImageUrl: quizzes.coverImageUrl,
+      locale: quizzes.locale,
+      translationKey: quizzes.translationKey,
       version: quizVersions.version,
       versionId: quizVersions.id,
       content: quizVersions.content,
@@ -92,6 +103,25 @@ export async function getPublishedQuiz(
   if (!row) return null;
 
   return { ...row, content: parseQuizContent(row.content) };
+}
+
+/** Every published language version of a quiz, itself included. */
+export async function listQuizTranslations(
+  translationKey: string | null,
+  injected?: Db,
+): Promise<{ locale: Locale; slug: string }[]> {
+  if (!translationKey) return [];
+  const db = injected ?? getDb();
+
+  return db
+    .select({ locale: quizzes.locale, slug: quizzes.slug })
+    .from(quizzes)
+    .where(
+      and(
+        eq(quizzes.translationKey, translationKey),
+        eq(quizzes.status, "published"),
+      ),
+    );
 }
 
 export interface StoredResult {

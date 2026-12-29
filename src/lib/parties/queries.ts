@@ -9,6 +9,8 @@ import {
   sponsorshipCategories,
 } from "@/db/schema";
 import type { Db } from "@/db/seed/types";
+import type { Locale } from "@/i18n/config";
+import { isUuid } from "@/lib/ids";
 
 export type EventType = "wedding" | "quinceanera";
 
@@ -31,6 +33,7 @@ export interface Party {
   eventDate: string | null;
   eventLocation: string | null;
   notes: string | null;
+  locale: Locale;
 }
 
 export interface CourtMember {
@@ -93,6 +96,7 @@ export async function getOwnedParty(
   ownerUserId: string,
   injected?: Db,
 ): Promise<Party | null> {
+  if (!isUuid(partyId)) return null;
   const db = injected ?? getDb();
 
   const rows = await db
@@ -106,6 +110,7 @@ export async function getOwnedParty(
       eventDate: parties.eventDate,
       eventLocation: parties.eventLocation,
       notes: parties.notes,
+      locale: parties.locale,
     })
     .from(parties)
     .where(
@@ -146,13 +151,15 @@ export async function listCourtMembers(
 export async function listRoles(
   eventType: EventType,
   injected?: Db,
+  locale: Locale = "en",
 ): Promise<RoleOption[]> {
   const db = injected ?? getDb();
 
-  return db
+  const rows = await db
     .select({
       key: roleCatalog.key,
       label: roleCatalog.label,
+      labelEs: roleCatalog.labelEs,
       category: roleCatalog.category,
       supportsSponsorship: roleCatalog.supportsSponsorship,
       allowsMultiple: roleCatalog.allowsMultiple,
@@ -160,20 +167,35 @@ export async function listRoles(
     .from(roleCatalog)
     .where(eq(roleCatalog.eventType, eventType))
     .orderBy(asc(roleCatalog.sortOrder));
+
+  return rows.map((row) => localizeLabel(row, locale));
 }
 
 export async function listSponsorships(
   eventType: EventType,
   injected?: Db,
+  locale: Locale = "en",
 ): Promise<SponsorshipOption[]> {
   const db = injected ?? getDb();
 
-  return db
+  const rows = await db
     .select({
       key: sponsorshipCategories.key,
       label: sponsorshipCategories.label,
+      labelEs: sponsorshipCategories.labelEs,
     })
     .from(sponsorshipCategories)
     .where(eq(sponsorshipCategories.eventType, eventType))
     .orderBy(asc(sponsorshipCategories.sortOrder));
+
+  return rows.map((row) => localizeLabel(row, locale));
+}
+
+/** Falls back to English when a label hasn't been translated. */
+function localizeLabel<T extends { label: string; labelEs: string | null }>(
+  row: T,
+  locale: Locale,
+): Omit<T, "labelEs"> {
+  const { labelEs, ...rest } = row;
+  return locale === "es" && labelEs ? { ...rest, label: labelEs } : rest;
 }

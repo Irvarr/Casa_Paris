@@ -1,16 +1,20 @@
+import { useMessages } from "@/i18n/client";
+import { fmt } from "@/i18n/define";
+
 interface ProgressBarProps {
   current: number;
   total: number;
 }
 
 export function ProgressBar({ current, total }: ProgressBarProps) {
+  const t = useMessages("quiz");
   const pct = total > 0 ? Math.round((current / total) * 100) : 0;
 
   return (
     <div>
       <div className="flex items-baseline justify-between text-sm text-brand-text-light">
         <span>
-          Question {current} of {total}
+          {fmt(t.questionOf, { current, total })}
         </span>
         <span>{pct}%</span>
       </div>
@@ -20,7 +24,7 @@ export function ProgressBar({ current, total }: ProgressBarProps) {
         aria-valuenow={pct}
         aria-valuemin={0}
         aria-valuemax={100}
-        aria-label="Quiz progress"
+        aria-label={t.progressLabel}
       >
         <div
           className="h-full rounded-full bg-brand-primary transition-[width] duration-300"

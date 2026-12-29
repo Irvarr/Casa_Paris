@@ -1,60 +1,46 @@
 "use client";
 
-import Link from "next/link";
 import { useActionState } from "react";
 
+import { button, field, Field, FormError } from "@/components/ui";
+import { useMessages } from "@/i18n/client";
 import { requestLoginAction, type LoginState } from "@/lib/auth/actions";
 
-const initialState: LoginState = {};
-
-export function LoginForm() {
-  const [state, action, pending] = useActionState(
+export function LoginForm({ next }: { next: string | null }) {
+  const t = useMessages("auth");
+  const [state, action, pending] = useActionState<LoginState, FormData>(
     requestLoginAction,
-    initialState,
+    {},
   );
 
   return (
-    <form action={action} className="flex flex-col gap-3">
-      <label htmlFor="email" className="text-sm text-brand-text-light">
-        Email address
-      </label>
-      <input
-        id="email"
-        name="email"
-        type="email"
-        required
-        autoComplete="email"
-        placeholder="you@example.com"
-        className="min-h-[52px] rounded-brand border border-brand-border bg-brand-bg px-4 py-3 outline-none focus:border-brand-primary"
-      />
+    <form action={action} className="flex flex-col gap-4">
+      {next ? <input type="hidden" name="next" value={next} /> : null}
+      <Field id="email" label={t.email}>
+        <input
+          id="email"
+          name="email"
+          type="email"
+          required
+          autoComplete="email"
+          placeholder={t.emailPlaceholder}
+          className={field}
+        />
+      </Field>
 
-      <button
-        type="submit"
-        disabled={pending}
-        className="min-h-[52px] rounded-brand bg-brand-primary px-6 py-3 text-white transition-colors hover:bg-brand-accent disabled:opacity-40"
-      >
-        {pending ? "Sending…" : "Email me a link"}
+      <button type="submit" disabled={pending} className={button.primary}>
+        {pending ? t.sending : t.submit}
       </button>
 
-      {state.error ? (
-        <p role="alert" className="text-sm text-brand-danger">
-          {state.error}
-        </p>
-      ) : null}
+      <FormError>{state.error}</FormError>
 
       {state.devLink ? (
         <div className="rounded-brand border border-brand-warning/40 bg-brand-secondary p-4 text-sm">
-          <p className="font-semibold">Email isn&rsquo;t configured</p>
-          <p className="mt-1 text-brand-text-light">
-            Set <code>RESEND_API_KEY</code> to send real emails. For now, use
-            this link:
-          </p>
-          <Link
-            href={state.devLink}
-            className="mt-2 block break-all text-brand-accent underline"
-          >
+          <p className="font-semibold">{t.devTitle}</p>
+          <p className="mt-1 text-brand-text-light">{t.devBody}</p>
+          <a href={state.devLink} className={`${button.link} mt-2 block break-all`}>
             {state.devLink}
-          </Link>
+          </a>
         </div>
       ) : null}
     </form>

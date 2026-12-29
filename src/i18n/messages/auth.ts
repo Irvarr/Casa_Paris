@@ -1,0 +1,43 @@
+import { defineMessages } from "../define";
+
+export const auth = defineMessages({
+  en: {
+    title: "Sign in",
+    intro: "We'll email you a link, so there's no password to remember.",
+    newHere: "New here? The same link creates your free account.",
+    email: "Email address",
+    emailPlaceholder: "you@example.com",
+    submit: "Email me a link",
+    sending: "Sending…",
+    invalid: "That sign-in link isn't valid. Request a new one below.",
+    expired: "That sign-in link has expired. Request a new one below.",
+    devTitle: "Email isn't configured",
+    devBody: "Set RESEND_API_KEY to send real emails. For now, use this link:",
+    checkTitle: "Check your email",
+    checkBodyTo: "We sent a sign-in link to {email}.",
+    checkBody: "We sent you a sign-in link.",
+    checkExpiry: "It works once and expires in 15 minutes.",
+    differentEmail: "Use a different email",
+    signOut: "Sign out",
+  },
+  es: {
+    title: "Iniciar sesión",
+    intro: "Te mandamos un enlace por correo, sin contraseña que recordar.",
+    newHere: "¿Primera vez? El mismo enlace crea tu cuenta gratis.",
+    email: "Correo electrónico",
+    emailPlaceholder: "tu@ejemplo.com",
+    submit: "Mándame un enlace",
+    sending: "Enviando…",
+    invalid: "Ese enlace no es válido. Pide uno nuevo aquí abajo.",
+    expired: "Ese enlace ya venció. Pide uno nuevo aquí abajo.",
+    devTitle: "El correo no está configurado",
+    devBody:
+      "Configura RESEND_API_KEY para enviar correos reales. Por ahora, usa este enlace:",
+    checkTitle: "Revisa tu correo",
+    checkBodyTo: "Enviamos un enlace para entrar a {email}.",
+    checkBody: "Te enviamos un enlace para entrar.",
+    checkExpiry: "Funciona una sola vez y vence en 15 minutos.",
+    differentEmail: "Usar otro correo",
+    signOut: "Cerrar sesión",
+  },
+});
