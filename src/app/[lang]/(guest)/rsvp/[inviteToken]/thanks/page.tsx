@@ -6,6 +6,7 @@ import { Link } from "@/i18n/client";
 import { fmt } from "@/i18n/define";
 import { getI18n } from "@/i18n/server";
 import { getInvitationByToken } from "@/lib/guests/queries";
+import { getSiteStatus } from "@/lib/sites/queries";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +22,8 @@ export default async function RsvpThanksPage({
   const { inviteToken } = await params;
   const invitation = await getInvitationByToken(inviteToken);
   if (!invitation) notFound();
+
+  const site = await getSiteStatus(invitation.partyId);
 
   const copy = {
     yes: [t.rsvp.headYes, t.rsvp.bodyYes],
@@ -40,7 +43,15 @@ export default async function RsvpThanksPage({
         </p>
       ) : null}
 
-      <p className="mt-10">
+      {site?.isPublished && invitation.rsvpStatus !== "no" ? (
+        <p className="mt-10">
+          <Link href={`/e/${site.slug}?g=${inviteToken}`} className={button.primary}>
+            {t.rsvp.seeEvent}
+          </Link>
+        </p>
+      ) : null}
+
+      <p className="mt-8">
         <Link href={`/rsvp/${inviteToken}`} className={button.link}>
           {t.rsvp.change}
         </Link>

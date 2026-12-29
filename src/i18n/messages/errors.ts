@@ -27,6 +27,8 @@ export const errors = defineMessages({
     itemHasClaims: "Someone already chose this. Release it first, or hide it instead.",
     itemTaken: "This one is already covered.",
     pickOne: "Pick at least one.",
+    slugShort: "The web address needs at least 4 letters or numbers.",
+    slugTaken: "Someone already uses that web address. Try another one.",
     tooMany: "That's a lot of tries in a short time. Please wait a few minutes.",
   },
   es: {
@@ -55,6 +57,8 @@ export const errors = defineMessages({
     itemHasClaims: "Alguien ya lo eligió. Primero libéralo, o mejor ocúltalo.",
     itemTaken: "Este ya está cubierto.",
     pickOne: "Elige al menos uno.",
+    slugShort: "La dirección web necesita al menos 4 letras o números.",
+    slugTaken: "Alguien ya usa esa dirección web. Prueba con otra.",
     tooMany: "Son muchos intentos en poco tiempo. Espera unos minutos.",
   },
 });

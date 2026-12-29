@@ -22,6 +22,22 @@ export function formatDate(
   });
 }
 
+/** "18:30" as "6:30 PM". Wall-clock time at the venue, so no zone is applied. */
+export function formatTime(value: string, locale: Locale): string | null {
+  if (!/^\d{2}:\d{2}$/.test(value)) return null;
+  return new Date(`2000-01-01T${value}:00Z`).toLocaleTimeString(intlLocale[locale], {
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "UTC",
+  });
+}
+
+/** Whole days from today to a calendar date; negative once it has passed. */
+export function daysUntil(value: string, now = new Date()): number {
+  const today = now.toISOString().slice(0, 10);
+  return Math.round((Date.parse(value) - Date.parse(today)) / 86_400_000);
+}
+
 export function formatMoney(
   cents: number,
   locale: Locale,

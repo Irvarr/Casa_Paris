@@ -23,14 +23,19 @@ export function LanguageSwitch() {
     const links = document.querySelectorAll<HTMLLinkElement>(
       'link[rel="alternate"][hreflang]',
     );
-    if (links.length === 0) return;
+    if (links.length === 0) {
+      // Keeps a guest's own token when an event page switches language.
+      const { search } = window.location;
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- same as below.
+      if (search) setDeclared({ at: pathname, path: fallback + search });
+      return;
+    }
     const match = [...links].find((link) => link.hreflang === other);
     const path = match
       ? new URL(match.href).pathname
       : localePath(other, `/${stripLocale(pathname).split("/")[1] ?? ""}`);
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- the tags exist only in the DOM, after render.
     setDeclared({ at: pathname, path });
-  }, [pathname, other]);
+  }, [pathname, other, fallback]);
 
   return (
     <NextLink

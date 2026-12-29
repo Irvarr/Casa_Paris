@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { RsvpForm } from "@/components/guests/rsvp-form";
-import { I18nProvider } from "@/i18n/client";
+import { button } from "@/components/ui";
+import { I18nProvider, Link } from "@/i18n/client";
 import { fmt } from "@/i18n/define";
 import { formatDate } from "@/i18n/format";
 import { getI18n } from "@/i18n/server";
 import { getInvitationByToken } from "@/lib/guests/queries";
+import { getSiteStatus } from "@/lib/sites/queries";
 
 /** Invite tokens are minted continuously and must never be cached. */
 export const dynamic = "force-dynamic";
@@ -24,6 +26,7 @@ export default async function RsvpPage({
   const invitation = await getInvitationByToken(inviteToken);
   if (!invitation) notFound();
 
+  const site = await getSiteStatus(invitation.partyId);
   const when = formatDate(invitation.eventDate, locale, "full");
 
   return (
@@ -36,6 +39,13 @@ export default async function RsvpPage({
       <div className="mt-4 text-brand-text-light">
         {when ? <p>{when}</p> : null}
         {invitation.eventLocation ? <p>{invitation.eventLocation}</p> : null}
+        {site?.isPublished ? (
+          <p className="mt-2">
+            <Link href={`/e/${site.slug}?g=${inviteToken}`} className={button.link}>
+              {t.rsvp.seeEvent}
+            </Link>
+          </p>
+        ) : null}
       </div>
 
       <p className="mt-8 text-lg">

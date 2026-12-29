@@ -6,6 +6,7 @@ import { common } from "./common";
 import { court } from "./court";
 import { email } from "./email";
 import { errors } from "./errors";
+import { event } from "./event";
 import { guests } from "./guests";
 import { home } from "./home";
 import { nav } from "./nav";
@@ -13,6 +14,7 @@ import { party } from "./party";
 import { quiz } from "./quiz";
 import { registry } from "./registry";
 import { rsvp } from "./rsvp";
+import { site } from "./site";
 import { sponsor } from "./sponsor";
 
 const namespaces = {
@@ -22,6 +24,7 @@ const namespaces = {
   court,
   email,
   errors,
+  event,
   guests,
   home,
   nav,
@@ -29,6 +32,7 @@ const namespaces = {
   quiz,
   registry,
   rsvp,
+  site,
   sponsor,
 };
 

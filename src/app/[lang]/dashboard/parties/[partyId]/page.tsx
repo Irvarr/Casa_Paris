@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { Link } from "@/i18n/client";
 import type { Locale } from "@/i18n/config";
 import { fmt, plural } from "@/i18n/define";
-import { formatDate } from "@/i18n/format";
+import { daysUntil, formatDate } from "@/i18n/format";
 import type { Messages } from "@/i18n/messages";
 import { getI18n } from "@/i18n/server";
 import { requirePartyPage } from "@/lib/auth/require";
@@ -13,6 +13,7 @@ import {
 } from "@/lib/checklists/queries";
 import { listGuests, summarize } from "@/lib/guests/queries";
 import { listCourtMembers } from "@/lib/parties/queries";
+import { getSiteStatus } from "@/lib/sites/queries";
 import {
   listActiveClaims,
   listRegistryItems,
@@ -30,10 +31,7 @@ function countdown(
   t: Messages["party"],
 ): string | null {
   if (!eventDate) return null;
-  const today = new Date().toISOString().slice(0, 10);
-  const days = Math.round(
-    (Date.parse(eventDate) - Date.parse(today)) / 86_400_000,
-  );
+  const days = daysUntil(eventDate);
   if (days < 0) return t.passed;
   if (days === 0) return t.today;
   if (days === 1) return t.tomorrow;
@@ -45,11 +43,12 @@ export default async function PartyPage({
 }: PageProps<"/[lang]/dashboard/parties/[partyId]">) {
   const { party, locale, t } = await requirePartyPage(params);
 
-  const [court, guests, tasks, items] = await Promise.all([
+  const [court, guests, tasks, items, site] = await Promise.all([
     listCourtMembers(party.id),
     listGuests(party.id),
     listChecklistTasks(party.id),
     listRegistryItems(party.id, locale),
+    getSiteStatus(party.id),
   ]);
   const gifts = summarizeRegistry(items, await listActiveClaims(party.id));
   const rsvp = summarize(guests);
@@ -78,6 +77,11 @@ export default async function PartyPage({
         court.length === 0
           ? t.party.noCourt
           : plural(locale, t.party.members, court.length),
+    },
+    {
+      href: `${base}/website`,
+      title: t.party.websiteTitle,
+      status: site?.isPublished ? t.party.websiteOn : t.party.websiteOff,
     },
     {
       href: `${base}/guests`,

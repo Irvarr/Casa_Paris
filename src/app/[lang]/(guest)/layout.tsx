@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
+import { LanguageSwitch } from "@/components/site/language-switch";
 import { Link } from "@/i18n/client";
 import { getI18n } from "@/i18n/server";
 
@@ -26,6 +27,7 @@ export default async function GuestLayout({ children }: { children: ReactNode })
             {t.nav.guestFooterLink}
           </Link>
         </p>
+        <LanguageSwitch />
       </footer>
     </>
   );

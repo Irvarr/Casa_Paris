@@ -36,3 +36,14 @@ you would be giving up.
 | A sync that returns zero products never empties the shop | That is nearly always a token mistake, not a store that stopped selling |
 | Gowns aren't suggested as a sponsorable shop product | Sizing, lead time and returns make them a poor drop-ship gift |
 | Affiliate links to other stores are not added | They need programme sign-up and disclosures. Worth revisiting once there is traffic |
+
+## R3. Event websites
+
+| Decision | Why |
+|---|---|
+| Off until the owner turns it on, never indexed, no photo or name in link previews when a passcode is set | The honoree is usually 14 or 15, so privacy beats search traffic here |
+| Court and padrino names are hidden by default, with a note to ask parents first | Most of the court are minors |
+| A guest's personal RSVP link skips the passcode | Fewer things to type; the link already proves they're invited |
+| Passcodes are stored readable, not hashed | The owner needs to look it up to tell guests. It guards an invitation, not an account |
+| Six color themes, checked by a test for readable contrast. No photo uploads yet | Uploads need a paid storage account, and photos of minors need moderation rules first |
+| Analytics never receives RSVP, registry or event links, and ignores clicks on those pages | Those links are the only thing protecting guests' information |
