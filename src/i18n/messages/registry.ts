@@ -77,7 +77,9 @@ export const registry = defineMessages({
     claimPurchased: "Paid",
     claimOrder: "Order {name}",
     claimDuplicate:
-      "Paid after someone else had already taken this. Contact them, or refund the order in Shopify.",
+      "Paid after someone else had already taken this. Let them know, so they can ask us for a refund.",
+    claimExtra:
+      "Paid for {paid}, but your list only needed {needed}. Let them know, so they can ask us for a refund.",
     release: "Release",
     releaseConfirm: "Release {name}'s gift so someone else can choose it?",
     thank: "Mark as thanked",
@@ -174,7 +176,9 @@ export const registry = defineMessages({
     claimPurchased: "Pagado",
     claimOrder: "Pedido {name}",
     claimDuplicate:
-      "Lo pagaron cuando alguien más ya lo tenía. Comunícate con esa persona o reembolsa el pedido en Shopify.",
+      "Lo pagaron cuando alguien más ya lo tenía. Avísale, para que nos pida un reembolso.",
+    claimExtra:
+      "Pagó {paid}, pero en tu lista solo hacía falta {needed}. Avísale, para que nos pida un reembolso.",
     release: "Liberar",
     releaseConfirm: "¿Liberar el regalo de {name} para que alguien más lo elija?",
     thank: "Marcar como agradecido",

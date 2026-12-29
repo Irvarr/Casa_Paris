@@ -114,3 +114,20 @@ you would be giving up.
 | Publishing refreshes the whole site | The narrower refresh I wrote first matched no pages, so shop changes would have waited up to an hour |
 | No privacy policy or terms written | They're legal promises in your name, and minors are involved |
 | The catalog copies itself once a day | Shopify always charges its own current price, so a day-old price here can't overcharge anyone |
+
+### After an independent security review
+
+The review found no way into another person's account or event. It did find that an
+order that didn't match what was claimed could leave a gift wrongly "Paid".
+
+| Decision | Why |
+|---|---|
+| Every Shopify order is recorded, and a gift's paid state is worked out from those records | Paying for one of ten used to mark all ten paid, and refunding one reopened all. Now events can repeat or arrive in any order |
+| Paying for fewer than were chosen puts the rest back on the list | The family still needs them |
+| Paying twice, or for too many, is flagged to the family and in the admin | Someone is owed a refund |
+| A shop item can't be changed to something else once someone has chosen it | They may be paying for it at that moment |
+| Event emails stop at 300 a day per account and 5 a day per address | A free account could have sent spam from the domain sign-in emails depend on. A bigger guest list finishes the next day |
+| Analytics gets nothing automatic from guest pages, dashboards or the admin | Page titles there contain a minor's name |
+| Signing in takes a click on our page after opening the email link | Some inbox scanners open links, which used them up. It also stops someone being signed in to an account that isn't theirs |
+| Passcodes need 6 characters | A 4-digit code could be guessed in under a day |
+| A shared quiz result can't have its email replaced | Result links are meant to be passed around |

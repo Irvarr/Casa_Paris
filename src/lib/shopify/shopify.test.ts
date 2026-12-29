@@ -11,7 +11,7 @@ import {
   users,
 } from "@/db/schema";
 import type { Db } from "@/db/seed/types";
-import { claimItem } from "@/lib/registry/claims";
+import { claimItem, releaseClaim } from "@/lib/registry/claims";
 import { createTestDb } from "@/test/db";
 
 import { syncCatalog } from "./catalog";
@@ -243,7 +243,7 @@ describe("order webhooks", () => {
     expect(await readClaim()).toMatchObject({
       status: "purchased",
       amountCents: 12950,
-      shopifyOrderId: "9001",
+      paidUnits: 1,
       shopifyOrderName: "#1001",
     });
   });
@@ -266,15 +266,166 @@ describe("order webhooks", () => {
       order_id: 9001,
       refund_line_items: [{ quantity: 1, line_item: { variant_id: variant } }],
     });
-    expect(await handleShopifyEvent(db, "refunds/create", refund(999))).toEqual({
-      kind: "ignored",
-    });
+    await handleShopifyEvent(db, "refunds/create", refund(999));
+    expect((await readClaim()).status).toBe("purchased");
     expect((await readItem()).claimedQuantity).toBe(1);
 
     expect(await handleShopifyEvent(db, "refunds/create", refund(11))).toMatchObject({
-      kind: "released",
+      kind: "adjusted",
     });
     expect((await readItem()).claimedQuantity).toBe(0);
     expect((await readClaim()).status).toBe("released");
+  });
+});
+
+describe("orders that don't match what was claimed", () => {
+  let partyId: string;
+  let productId: string;
+  let nextOrder = 5000;
+
+  beforeAll(async () => {
+    [{ id: partyId }] = await db.select({ id: parties.id }).from(parties);
+    [{ id: productId }] = await db
+      .select({ id: products.id })
+      .from(products)
+      .where(eq(products.shopifyProductId, "1"));
+  });
+
+  async function gift(wanted: number, claimed = wanted) {
+    const [item] = await db
+      .insert(registryItems)
+      .values({
+        partyId,
+        kind: "product",
+        title: "Centerpiece",
+        productId,
+        shopifyVariantId: "11",
+        quantity: wanted,
+      })
+      .returning();
+    const take = async (quantity: number) =>
+      (await claimItem(db, {
+        itemId: item.id,
+        partyId,
+        quantity,
+        sponsorName: "Elena",
+        locale: "en",
+      }))!.claimToken;
+    return { itemId: item.id, take, token: await take(claimed) };
+  }
+  const pay = (token: string, quantity: number, id = (nextOrder += 1)) => ({
+    id,
+    send: () =>
+      handleShopifyEvent(db, "orders/paid", {
+        id,
+        name: `#${id}`,
+        note_attributes: [{ name: "casa_claim", value: token }],
+        line_items: [{ variant_id: 11, quantity, price: "10.00" }],
+      }),
+  });
+  const cancel = (token: string, id: number) =>
+    handleShopifyEvent(db, "orders/cancelled", {
+      id,
+      note_attributes: [{ name: "casa_claim", value: token }],
+    });
+  const refund = (orderId: number, quantity: number, id: number) =>
+    handleShopifyEvent(db, "refunds/create", {
+      id,
+      order_id: orderId,
+      refund_line_items: [{ quantity, line_item: { variant_id: 11 } }],
+    });
+  const claimOf = async (token: string) =>
+    (await db.select().from(registryClaims).where(eq(registryClaims.claimToken, token)))[0];
+  const taken = async (itemId: string) =>
+    (await db.select().from(registryItems).where(eq(registryItems.id, itemId)))[0]
+      .claimedQuantity;
+
+  it("counts only the units paid for and reopens the rest", async () => {
+    const { itemId, token } = await gift(10);
+    await pay(token, 1).send();
+    expect(await claimOf(token)).toMatchObject({
+      status: "purchased",
+      quantity: 1,
+      amountCents: 1000,
+    });
+    expect(await taken(itemId)).toBe(1);
+  });
+
+  it("takes back only the units refunded, once each", async () => {
+    const { itemId, token } = await gift(3);
+    const order = pay(token, 3);
+    await order.send();
+    await refund(order.id, 1, 71);
+    await refund(order.id, 1, 71);
+    expect(await claimOf(token)).toMatchObject({
+      status: "purchased",
+      quantity: 2,
+      amountCents: 2000,
+    });
+    expect(await taken(itemId)).toBe(2);
+    await refund(order.id, 2, 72);
+    expect((await claimOf(token)).status).toBe("released");
+    expect(await taken(itemId)).toBe(0);
+  });
+
+  it("handles a cancellation or refund that arrives before the payment", async () => {
+    const cancelled = await gift(1);
+    const first = pay(cancelled.token, 1);
+    await cancel(cancelled.token, first.id);
+    expect(await first.send()).toEqual({ kind: "ignored" });
+    expect((await claimOf(cancelled.token)).status).toBe("reserved");
+
+    const refunded = await gift(1);
+    const second = pay(refunded.token, 1);
+    await refund(second.id, 1, 73);
+    expect(await second.send()).toEqual({ kind: "ignored" });
+    expect((await claimOf(refunded.token)).status).toBe("reserved");
+  });
+
+  it("shows a second order as extra, and keeps the gift when one is refunded", async () => {
+    const { itemId, token } = await gift(1);
+    const first = pay(token, 1);
+    await first.send();
+    await pay(token, 1).send();
+    expect(await claimOf(token)).toMatchObject({ quantity: 1, paidUnits: 2 });
+
+    await refund(first.id, 1, 74);
+    expect(await claimOf(token)).toMatchObject({
+      status: "purchased",
+      quantity: 1,
+      paidUnits: 1,
+    });
+    expect(await taken(itemId)).toBe(1);
+  });
+
+  it("finds the gift even if the item changed after it was chosen", async () => {
+    const { itemId, token } = await gift(1);
+    await db
+      .update(registryItems)
+      .set({ kind: "link", productId: null, shopifyVariantId: null })
+      .where(eq(registryItems.id, itemId));
+    expect(await pay(token, 1).send()).toMatchObject({ kind: "purchased" });
+  });
+
+  it("leaves other sponsors' units alone", async () => {
+    const { itemId, take, token } = await gift(5, 2);
+    const other = await take(3);
+    const order = pay(token, 4);
+    await order.send();
+    expect(await claimOf(token)).toMatchObject({ quantity: 2, paidUnits: 4 });
+    expect(await taken(itemId)).toBe(5);
+    await cancel(token, order.id);
+    expect(await taken(itemId)).toBe(3);
+    expect((await claimOf(other)).status).toBe("reserved");
+  });
+
+  it("doesn't bring back a gift the owner released when a refund follows", async () => {
+    const { itemId, token } = await gift(3);
+    const order = pay(token, 3);
+    await order.send();
+    await releaseClaim(db, { token }, { evenIfPurchased: true });
+    await refund(order.id, 1, 75);
+    expect((await claimOf(token)).status).toBe("released");
+    expect(await taken(itemId)).toBe(0);
   });
 });

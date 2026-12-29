@@ -27,6 +27,10 @@ export const errors = defineMessages({
     itemHasClaims: "Someone already chose this. Release it first, or hide it instead.",
     itemTaken: "This one is already covered.",
     pickOne: "Pick at least one.",
+    passcodeShort: "The passcode needs at least 6 characters.",
+    shopItemTaken: "Someone already chose this, so it has to stay a shop item.",
+    emailDailyLimit:
+      "You've reached today's email limit. You can send the rest tomorrow.",
     slugShort: "The web address needs at least 4 letters or numbers.",
     slugTaken: "Someone already uses that web address. Try another one.",
     tooMany: "That's a lot of tries in a short time. Please wait a few minutes.",
@@ -66,6 +70,10 @@ export const errors = defineMessages({
     itemHasClaims: "Alguien ya lo eligió. Primero libéralo, o mejor ocúltalo.",
     itemTaken: "Este ya está cubierto.",
     pickOne: "Elige al menos uno.",
+    passcodeShort: "La clave necesita al menos 6 caracteres.",
+    shopItemTaken: "Alguien ya eligió este, así que tiene que seguir siendo de la tienda.",
+    emailDailyLimit:
+      "Llegaste al límite de correos por hoy. Mañana puedes mandar los que faltan.",
     slugShort: "La dirección web necesita al menos 4 letras o números.",
     slugTaken: "Alguien ya usa esa dirección web. Prueba con otra.",
     tooMany: "Son muchos intentos en poco tiempo. Espera unos minutos.",

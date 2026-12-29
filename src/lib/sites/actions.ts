@@ -46,6 +46,8 @@ export async function saveSiteAction(
 
   const slug = slugify(settings.data.slug);
   if (slug.length < 4) return { error: t.errors.slugShort };
+  const passcode = normalizePasscode(settings.data.passcode) || null;
+  if (passcode && passcode.length < 6) return { error: t.errors.passcodeShort };
 
   const site = await ensureSite(party);
   const taken = await getSiteBySlug(slug);
@@ -56,14 +58,14 @@ export async function saveSiteAction(
     .set({
       slug,
       theme: settings.data.theme,
-      passcode: normalizePasscode(settings.data.passcode) || null,
+      passcode,
       content: content.data,
       updatedAt: new Date(),
     })
     .where(eq(eventSites.partyId, party.id));
 
   revalidateLocalized(`/dashboard/parties/${party.id}`);
-  revalidateLocalized(`/dashboard/parties/${party.id}/site`);
+  revalidateLocalized(`/dashboard/parties/${party.id}/website`);
   revalidateLocalized(`/e/${site.slug}`);
   revalidateLocalized(`/e/${slug}`);
   return { ok: true, at: Date.now() };
@@ -85,7 +87,7 @@ export async function setSitePublishedAction(formData: FormData): Promise<void> 
     .set({ isPublished: formData.get("publish") === "true", updatedAt: new Date() })
     .where(eq(eventSites.partyId, party.id));
   revalidateLocalized(`/dashboard/parties/${party.id}`);
-  revalidateLocalized(`/dashboard/parties/${party.id}/site`);
+  revalidateLocalized(`/dashboard/parties/${party.id}/website`);
   revalidateLocalized(`/e/${site.slug}`);
 }
 
@@ -107,6 +109,11 @@ export async function enterPasscodeAction(
     (await allowRequest("site-pass-slug", {
       limit: 200,
       windowSeconds: 900,
+      subject: slug,
+    })) &&
+    (await allowRequest("site-pass-day", {
+      limit: 1000,
+      windowSeconds: 86_400,
       subject: slug,
     }));
   if (!allowed) return { error: t.errors.tooMany };

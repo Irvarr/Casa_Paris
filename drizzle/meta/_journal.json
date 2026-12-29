@@ -64,6 +64,20 @@
       "when": 1798533313595,
       "tag": "0008_vendors",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798534458559,
+      "tag": "0009_gift_orders",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798534459143,
+      "tag": "0010_drop_claim_order_id",
+      "breakpoints": true
     }
   ]
 }

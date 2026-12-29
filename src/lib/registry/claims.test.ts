@@ -168,8 +168,8 @@ describe("markPurchased", () => {
   it("is counted once when it arrives twice", async () => {
     const item = await addItem();
     const taken = await claim(item.id);
-    expect(await markPurchased(db, taken!.claimToken, { amountCents: 9900 })).toBeTruthy();
-    expect(await markPurchased(db, taken!.claimToken, { amountCents: 9900 })).toBeNull();
+    expect(await markPurchased(db, taken!.claimToken)).toBeTruthy();
+    expect(await markPurchased(db, taken!.claimToken)).toBeNull();
     expect(await claimedCount(item.id)).toBe(1);
   });
 

@@ -34,6 +34,9 @@ export interface ClaimView {
   message: string | null;
   orderName: string | null;
   isDuplicate: boolean;
+  quantity: number;
+  /** From Shopify; null for gifts paid any other way. */
+  paidUnits: number | null;
   hoursLeft: number;
   thanked: boolean;
 }
@@ -291,6 +294,10 @@ function ClaimRow({ partyId, claim }: { partyId: string; claim: ClaimView }) {
       </div>
       {claim.isDuplicate ? (
         <p className="font-semibold text-brand-danger">{t.claimDuplicate}</p>
+      ) : (claim.paidUnits ?? 0) > claim.quantity ? (
+        <p className="font-semibold text-brand-danger">
+          {fmt(t.claimExtra, { paid: claim.paidUnits ?? 0, needed: claim.quantity })}
+        </p>
       ) : null}
     </li>
   );

@@ -5,7 +5,7 @@ import { PostHogProvider as BasePostHogProvider } from "posthog-js/react";
 import { useEffect, type ReactNode } from "react";
 
 import { publicEnv } from "@/lib/env";
-import { isPrivatePath, redactUrl } from "./redact";
+import { scrubEvent } from "./redact";
 import type { AnalyticsEventName, EventProperties } from "./events";
 
 /**
@@ -22,19 +22,7 @@ export function PostHogProvider({ children }: { children: ReactNode }) {
       capture_pageleave: true,
       person_profiles: "identified_only",
       disable_session_recording: true,
-      before_send: (event) => {
-        if (!event) return null;
-        // Autocapture records the text people click, which on these pages is
-        // guests' names.
-        if (event.event === "$autocapture" && isPrivatePath(location.pathname)) {
-          return null;
-        }
-        for (const [key, value] of Object.entries(event.properties)) {
-          if (typeof value !== "string" || !/url|referrer|pathname/.test(key)) continue;
-          event.properties[key] = redactUrl(value);
-        }
-        return event;
-      },
+      before_send: (event) => event && scrubEvent(event, location.pathname),
     });
   }, []);
 

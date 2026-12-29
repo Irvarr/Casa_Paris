@@ -28,7 +28,7 @@ export const site = defineMessages({
     addressHint: "Letters, numbers and dashes. Changing it breaks links you already shared.",
     passcode: "Passcode",
     passcodeHint:
-      "Optional. Guests with their own invitation link won't need it. Leave it empty to let in anyone with the link.",
+      "Optional, at least 6 characters. Guests with their own invitation link won't need it. Leave it empty to let in anyone with the link.",
     welcomeTitle: "Welcome",
     welcome: "One line under the name",
     welcomePlaceholder: "Fifteen years, one night to celebrate them.",
@@ -83,7 +83,7 @@ export const site = defineMessages({
       "Letras, números y guiones. Si la cambias, dejan de servir los enlaces que ya compartiste.",
     passcode: "Clave",
     passcodeHint:
-      "Opcional. Quien entre desde su propia invitación no la necesita. Déjala vacía para que entre cualquiera con el enlace.",
+      "Opcional, de 6 caracteres o más. Quien entre desde su propia invitación no la necesita. Déjala vacía para que entre cualquiera con el enlace.",
     welcomeTitle: "Bienvenida",
     welcome: "Una línea debajo del nombre",
     welcomePlaceholder: "Quince años y una noche para celebrarlos.",

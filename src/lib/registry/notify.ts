@@ -56,6 +56,11 @@ export async function notifyClaim(
   const owner = getMessages(party.locale).email;
   const status = claim.isDuplicate
     ? owner.claimedDuplicate
+    : (claim.paidUnits ?? 0) > claim.quantity
+      ? fmt(getMessages(party.locale).registry.claimExtra, {
+          paid: claim.paidUnits ?? 0,
+          needed: claim.quantity,
+        })
     : claim.status === "purchased"
       ? owner.claimedPaid
       : claim.status === "confirmed"

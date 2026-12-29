@@ -20,6 +20,8 @@ Payment happens on Shopify; everything else is here. `README.md` has the archite
   copy. Never take card details, and never mark a gift paid except from a signed webhook.
 - **A claim is one SQL statement.** Neon's HTTP driver has no interactive transactions, so
   `claimed_quantity` changes only together with its claim. See `src/lib/registry/`.
+- **A paid gift is derived, not adjusted.** `gift_orders` records what Shopify said, and
+  `applyPayment` makes the claim match. Never add or subtract units inside a webhook.
 - **Quiz and guide content is data.** Never hardcode either. Their contracts are
   `src/lib/quiz/schema.ts` and `src/lib/articles/schema.ts`. New content arrives as a
   draft and only a person publishes it.

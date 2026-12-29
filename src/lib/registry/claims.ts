@@ -50,13 +50,14 @@ export async function claimItem(
           and party_id = ${input.partyId}
           and is_hidden = false
           and claimed_quantity + ${input.quantity} <= quantity
-        returning id, party_id, kind
+        returning id, party_id, kind, product_id, shopify_variant_id
       )
       insert into registry_claims
-        (item_id, party_id, claim_token, quantity, sponsor_name, sponsor_email, message, locale, status, expires_at)
+        (item_id, party_id, claim_token, quantity, sponsor_name, sponsor_email, message, locale, product_id, shopify_variant_id, status, expires_at)
       select
         id, party_id, ${claimToken}, ${input.quantity}, ${input.sponsorName},
         ${input.sponsorEmail ?? null}, ${input.message ?? null}, ${input.locale}::locale,
+        product_id, shopify_variant_id,
         case when kind = 'in_person' or ${input.confirmed ?? false}
           then 'confirmed' else 'reserved' end::claim_status,
         case when kind = 'in_person' or ${input.confirmed ?? false}
@@ -125,49 +126,90 @@ export async function expireHolds(db: Db, partyId: string): Promise<number> {
 }
 
 /**
- * Records a paid gift and returns its id. If the hold had lapsed it tries to
- * take the item again; if someone else has it by then, the claim is kept and
- * flagged as a duplicate, because real money was spent and the owner must know.
+ * Records a gift bought at another store, on the sponsor's word. Returns the
+ * claim's id, or null when it was already marked.
  */
 export async function markPurchased(
   db: Db,
   claimToken: string,
-  payment: {
-    amountCents?: number | null;
-    orderId?: string | null;
-    orderName?: string | null;
-  } = {},
 ): Promise<string | null> {
-  const [claim] = await rows<{ id: string }>(
+  const [claim] = await rows<{ id: string; quantity: number }>(
+    db,
+    sql`
+      select id, quantity from registry_claims
+      where claim_token = ${claimToken} and status <> 'purchased'
+    `,
+  );
+  if (!claim) return null;
+  return (await applyPayment(db, claim.id, { units: claim.quantity, reopen: true }))
+    ? claim.id
+    : null;
+}
+
+export interface Payment {
+  /** Units paid for and not refunded. */
+  units: number;
+  amountCents?: number | null;
+  paidUnits?: number | null;
+  orderName?: string | null;
+  /** Only a payment may bring back a claim that lapsed or was released. */
+  reopen: boolean;
+}
+
+/**
+ * Makes a claim match what was really paid, and the item's count with it.
+ *
+ * Paying for fewer than were claimed gives the rest back. If someone else has
+ * the item by now, the claim is kept and flagged as a duplicate, because real
+ * money was spent and the owner must know. Applying the same payment twice
+ * changes nothing.
+ */
+export async function applyPayment(
+  db: Db,
+  claimId: string,
+  { units, amountCents = null, paidUnits = null, orderName = null, reopen }: Payment,
+): Promise<Claim["status"] | null> {
+  const eligible =
+    units > 0 && reopen ? sql`true` : sql`claim.status = 'purchased'`;
+  const [claim] = await rows<{ status: Claim["status"] }>(
     db,
     sql`
       with target as (
-        select id, item_id, quantity, status from registry_claims
-        where claim_token = ${claimToken} and status <> 'purchased'
+        select claim.id, claim.item_id,
+          case when claim.status in ('reserved', 'confirmed', 'purchased')
+            and not claim.is_duplicate then claim.quantity else 0 end as held
+        from registry_claims claim
+        where claim.id = ${claimId} and ${eligible}
         for update
-      ), retaken as (
+      ), settled as (
+        select target.*,
+          least(${units}::int, item.quantity - item.claimed_quantity + target.held) as counted
+        from registry_items item
+        join target on target.item_id = item.id
+        for update of item
+      ), moved as (
         update registry_items item
-        set claimed_quantity = item.claimed_quantity + target.quantity, updated_at = now()
-        from target
-        where item.id = target.item_id
-          and target.status in ('expired', 'released')
-          and item.claimed_quantity + target.quantity <= item.quantity
-        returning item.id
+        set claimed_quantity = item.claimed_quantity - settled.held + settled.counted,
+            updated_at = now()
+        from settled where item.id = settled.item_id
       )
       update registry_claims claim
-      set status = 'purchased',
-          purchased_at = now(),
+      set status = case when ${units}::int > 0 then 'purchased' else 'released' end::claim_status,
+          quantity = case
+            when settled.counted > 0 then settled.counted
+            when ${units}::int > 0 then ${units}::int
+            else claim.quantity end,
+          is_duplicate = ${units}::int > 0 and settled.counted = 0,
+          purchased_at = coalesce(claim.purchased_at, now()),
           expires_at = null,
-          updated_at = now(),
-          amount_cents = coalesce(${payment.amountCents ?? null}::int, claim.amount_cents),
-          shopify_order_id = coalesce(${payment.orderId ?? null}::text, claim.shopify_order_id),
-          shopify_order_name = coalesce(${payment.orderName ?? null}::text, claim.shopify_order_name),
-          is_duplicate = target.status in ('expired', 'released')
-            and not exists (select 1 from retaken)
-      from target
-      where claim.id = target.id
-      returning claim.id
+          amount_cents = ${amountCents}::int,
+          paid_units = ${paidUnits}::int,
+          shopify_order_name = ${orderName}::text,
+          updated_at = now()
+      from settled
+      where claim.id = settled.id
+      returning claim.status
     `,
   );
-  return claim?.id ?? null;
+  return claim?.status ?? null;
 }

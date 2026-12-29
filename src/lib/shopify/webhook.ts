@@ -1,10 +1,10 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 
-import { products, registryClaims, registryItems, webhookEvents } from "@/db/schema";
+import { giftOrders, products, registryClaims, webhookEvents } from "@/db/schema";
 import type { Db } from "@/db/seed/types";
-import { markPurchased, releaseClaim } from "@/lib/registry/claims";
+import { applyPayment } from "@/lib/registry/claims";
 
 /** Shopify signs the raw body; parsing it first would change the bytes. */
 export function isShopifySignatureValid(
@@ -36,6 +36,7 @@ const orderPayload = z.object({
 });
 
 const refundPayload = z.object({
+  id,
   order_id: id,
   refund_line_items: z
     .array(
@@ -50,7 +51,8 @@ const refundPayload = z.object({
 export type WebhookOutcome =
   | { kind: "ignored" }
   | { kind: "purchased"; claimId: string }
-  | { kind: "released"; claimIds: string[] };
+  /** A refund or cancellation changed a paid gift, perhaps reopening it. */
+  | { kind: "adjusted"; claimId: string };
 
 /**
  * Runs `handle` once per delivery. A delivery that failed partway is still
@@ -85,88 +87,163 @@ export async function handleShopifyEvent(
   if (topic === "orders/paid") return orderPaid(db, orderPayload.parse(payload));
   if (topic === "orders/cancelled") {
     const order = orderPayload.parse(payload);
-    return releaseOrder(db, order.id);
+    if (!claimTokenOf(order)) return { kind: "ignored" };
+    const now = new Date();
+    return orderReversed(db, order.id, { cancelledAt: now }, { cancelledAt: now });
   }
   if (topic === "refunds/create") {
     const refund = refundPayload.parse(payload);
-    const variants = refund.refund_line_items
-      .map((line) => line.line_item?.variant_id)
-      .filter((value): value is string => Boolean(value));
+    const units: Record<string, number> = {};
+    for (const { quantity, line_item: line } of refund.refund_line_items) {
+      if (line?.variant_id) {
+        units[line.variant_id] = (units[line.variant_id] ?? 0) + quantity;
+      }
+    }
     // A refund with no items is a price adjustment; the gift still stands.
-    if (variants.length === 0) return { kind: "ignored" };
-    return releaseOrder(db, refund.order_id, variants);
+    if (Object.keys(units).length === 0) return { kind: "ignored" };
+    const refunds = { [refund.id]: units };
+    return orderReversed(
+      db,
+      refund.order_id,
+      { refunds },
+      { refunds: sql`${giftOrders.refunds} || ${JSON.stringify(refunds)}::jsonb` },
+    );
   }
   return { kind: "ignored" };
 }
+
+const claimTokenOf = (order: z.infer<typeof orderPayload>) =>
+  order.note_attributes.find((a) => a.name === "casa_claim")?.value;
 
 async function orderPaid(
   db: Db,
   order: z.infer<typeof orderPayload>,
 ): Promise<WebhookOutcome> {
-  const token = order.note_attributes.find((a) => a.name === "casa_claim")?.value;
+  const token = claimTokenOf(order);
   if (!token) return { kind: "ignored" };
 
   const [claim] = await db
-    .select({
-      id: registryClaims.id,
-      variantId: registryItems.shopifyVariantId,
-      variants: products.variants,
-    })
+    .select({ id: registryClaims.id })
     .from(registryClaims)
-    .innerJoin(registryItems, eq(registryItems.id, registryClaims.itemId))
-    .leftJoin(products, eq(products.id, registryItems.productId))
     .where(eq(registryClaims.claimToken, token));
   if (!claim) return { kind: "ignored" };
 
   // The token travels through the buyer's browser, so the order must also
-  // contain the gift itself. Any size of the same product counts.
-  const accepted = new Set([
-    claim.variantId,
-    ...(claim.variants ?? []).map((variant) => variant.id),
-  ]);
+  // contain the gift itself.
+  const accepted = await acceptedVariants(db, claim.id);
   const matching = order.line_items.filter(
     (line) => line.variant_id && accepted.has(line.variant_id),
   );
-  if (matching.length === 0) return { kind: "ignored" };
+  const units = matching.reduce((sum, line) => sum + line.quantity, 0);
+  if (units < 1) return { kind: "ignored" };
 
-  const amountCents = matching.reduce(
-    (sum, line) => sum + Math.round(Number(line.price) * 100) * line.quantity,
-    0,
-  );
-  const updated = await markPurchased(db, token, {
-    amountCents,
-    orderId: order.id,
-    orderName: order.name ?? null,
-  });
-  return updated ? { kind: "purchased", claimId: updated } : { kind: "ignored" };
+  const paid = {
+    claimId: claim.id,
+    name: order.name ?? null,
+    units,
+    amountCents: matching.reduce(
+      (sum, line) => sum + Math.round(Number(line.price) * 100) * line.quantity,
+      0,
+    ),
+  };
+  await db
+    .insert(giftOrders)
+    .values({ shopifyOrderId: order.id, ...paid })
+    .onConflictDoUpdate({
+      target: giftOrders.shopifyOrderId,
+      set: { ...paid, updatedAt: new Date() },
+    });
+
+  const status = await settle(db, claim.id, { reopen: true });
+  return status === "purchased"
+    ? { kind: "purchased", claimId: claim.id }
+    : { kind: "ignored" };
 }
 
-async function releaseOrder(
+/** Notes a refund or cancellation, even for an order we haven't seen paid yet. */
+async function orderReversed(
   db: Db,
-  orderId: string,
-  variantIds?: string[],
+  shopifyOrderId: string,
+  values: Partial<typeof giftOrders.$inferInsert>,
+  set: Parameters<
+    ReturnType<ReturnType<Db["insert"]>["values"]>["onConflictDoUpdate"]
+  >[0]["set"],
 ): Promise<WebhookOutcome> {
-  const claims = await db
-    .select({
-      id: registryClaims.id,
-      token: registryClaims.claimToken,
-      variantId: registryItems.shopifyVariantId,
-      variants: products.variants,
+  const [order] = await db
+    .insert(giftOrders)
+    .values({ shopifyOrderId, ...values })
+    .onConflictDoUpdate({
+      target: giftOrders.shopifyOrderId,
+      set: { ...set, updatedAt: new Date() },
     })
-    .from(registryClaims)
-    .innerJoin(registryItems, eq(registryItems.id, registryClaims.itemId))
-    .leftJoin(products, eq(products.id, registryItems.productId))
-    .where(eq(registryClaims.shopifyOrderId, orderId));
+    .returning({ claimId: giftOrders.claimId });
+  if (!order.claimId) return { kind: "ignored" };
 
-  const released: string[] = [];
-  for (const claim of claims) {
-    const own = [claim.variantId, ...(claim.variants ?? []).map((v) => v.id)];
-    if (variantIds && !variantIds.some((variant) => own.includes(variant))) continue;
-    if (await releaseClaim(db, { token: claim.token }, { evenIfPurchased: true })) {
-      released.push(claim.id);
-    }
+  const status = await settle(db, order.claimId, { reopen: false });
+  return status ? { kind: "adjusted", claimId: order.claimId } : { kind: "ignored" };
+}
+
+/** The variant that was chosen, and any other size of the same product. */
+async function acceptedVariants(db: Db, claimId: string): Promise<Set<string>> {
+  const [claim] = await db
+    .select({ variantId: registryClaims.shopifyVariantId, variants: products.variants })
+    .from(registryClaims)
+    .leftJoin(products, eq(products.id, registryClaims.productId))
+    .where(eq(registryClaims.id, claimId));
+  const ids = [claim?.variantId, ...(claim?.variants ?? []).map((v) => v.id)];
+  return new Set(ids.filter((value): value is string => Boolean(value)));
+}
+
+type GiftOrder = Pick<
+  typeof giftOrders.$inferSelect,
+  "name" | "units" | "amountCents" | "refunds" | "cancelledAt"
+>;
+
+/** What was paid across a gift's orders, less refunds and cancellations. */
+export function paidTotal(orders: GiftOrder[], accepted: Set<string>) {
+  let units = 0;
+  let amountCents = 0;
+  const names: string[] = [];
+  for (const order of orders) {
+    if (order.cancelledAt || order.units < 1) continue;
+    const refunded = Object.values(order.refunds)
+      .flatMap((refund) => Object.entries(refund))
+      .reduce((sum, [variant, count]) => (accepted.has(variant) ? sum + count : sum), 0);
+    const kept = Math.max(0, order.units - refunded);
+    if (kept === 0) continue;
+    units += kept;
+    amountCents += Math.round((order.amountCents * kept) / order.units);
+    if (order.name) names.push(order.name);
   }
-  return released.length > 0
-    ? { kind: "released", claimIds: released }
-    : { kind: "ignored" };
+  return { units, amountCents, orderName: names.join(", ") || null };
+}
+
+/**
+ * Brings the claim in line with its orders. Reading and writing are separate
+ * statements, so it reads again afterwards: whichever of two simultaneous
+ * events writes last also sees the other's order.
+ */
+async function settle(db: Db, claimId: string, { reopen }: { reopen: boolean }) {
+  const accepted = await acceptedVariants(db, claimId);
+  const read = async () =>
+    paidTotal(
+      await db
+        .select()
+        .from(giftOrders)
+        .where(eq(giftOrders.claimId, claimId))
+        .orderBy(giftOrders.createdAt),
+      accepted,
+    );
+
+  let paid = await read();
+  for (let attempt = 0; ; attempt += 1) {
+    const status = await applyPayment(db, claimId, {
+      ...paid,
+      paidUnits: paid.units,
+      reopen,
+    });
+    const latest = await read();
+    if (attempt >= 4 || JSON.stringify(latest) === JSON.stringify(paid)) return status;
+    paid = latest;
+  }
 }

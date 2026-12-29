@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { getDb } from "@/db";
@@ -23,7 +23,7 @@ import { absoluteUrl } from "@/lib/env";
 import { isUuid } from "@/lib/ids";
 import type { ActionState } from "@/lib/parties/actions";
 import { listCourtMembers, listSponsorships } from "@/lib/parties/queries";
-import { allowRequest } from "@/lib/rate-limit";
+import { allowEventEmail } from "@/lib/rate-limit";
 import { revalidateLocalized } from "@/lib/revalidate";
 
 import { claimItem, releaseClaim } from "./claims";
@@ -262,12 +262,26 @@ export async function updateRegistryItemAction(
         eq(registryItems.partyId, party.id),
         // Checked here, not in a read first, so a claim can't slip between.
         sql`${registryItems.claimedQuantity} <= ${quantity}`,
-        kind === "product" ? eq(registryItems.kind, "product") : undefined,
+        // Someone may be paying for it right now, so a chosen shop item stays one.
+        kind === "product"
+          ? eq(registryItems.kind, "product")
+          : or(ne(registryItems.kind, "product"), eq(registryItems.claimedQuantity, 0)),
       ),
     )
     .returning({ id: registryItems.id });
 
-  if (updated.length === 0) return { error: t.errors.quantityBelowClaimed };
+  if (updated.length === 0) {
+    const [item] = await getDb()
+      .select({ kind: registryItems.kind })
+      .from(registryItems)
+      .where(and(eq(registryItems.id, itemId), eq(registryItems.partyId, party.id)));
+    return {
+      error:
+        item?.kind === "product" && kind !== "product"
+          ? t.errors.shopItemTaken
+          : t.errors.quantityBelowClaimed,
+    };
+  }
   refresh(party.id);
   return done();
 }
@@ -426,16 +440,10 @@ export async function emailSponsorAction(
   _prev: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const { party, t } = await requireActionParty(formData);
+  const { party, t, user } = await requireActionParty(formData);
   const itemId = formData.get("itemId");
   if (!isUuid(itemId)) return { error: t.errors.checkForm };
   if (!process.env.RESEND_API_KEY) return { error: t.errors.emailNotConfigured };
-  const allowed = await allowRequest("sponsor-email", {
-    limit: 60,
-    windowSeconds: 3600,
-    subject: party.id,
-  });
-  if (!allowed) return { error: t.errors.tooMany };
 
   const [row] = await getDb()
     .select({
@@ -449,6 +457,9 @@ export async function emailSponsorAction(
     .innerJoin(registries, eq(registries.partyId, registryItems.partyId))
     .where(and(eq(registryItems.id, itemId), eq(registryItems.partyId, party.id)));
   if (!row?.email) return { error: t.errors.emailInvalid };
+  if (!(await allowEventEmail(user.id, row.email))) {
+    return { error: t.errors.emailDailyLimit };
+  }
 
   const copy = getMessages(party.locale).email;
   const values = { event: party.name, item: row.title, name: row.name };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isPrivatePath, redactUrl } from "./redact";
+import { isPrivatePath, redactUrl, scrubEvent } from "./redact";
 
 describe("redactUrl", () => {
   it.each([
@@ -13,7 +13,7 @@ describe("redactUrl", () => {
       "/dashboard/parties/3f0c1a52-1111-4222-8333-444455556666/guests",
       "/dashboard/parties/[id]/guests",
     ],
-    ["/auth/verify?token=a&email=b", "/auth/verify"],
+    ["/es/login/confirm?token=a&email=b", "/es/login/confirm"],
     ["/quizzes?utm_source=ig&email=a@b.c", "/quizzes?utm_source=ig"],
     ["/quizzes/quince-style", "/quizzes/quince-style"],
   ])("%s", (input, expected) => {
@@ -29,5 +29,34 @@ describe("isPrivatePath", () => {
     expect(isPrivatePath("/es")).toBe(false);
     expect(isPrivatePath("/es/quizzes")).toBe(false);
     expect(isPrivatePath("/events")).toBe(false);
+  });
+});
+
+describe("scrubEvent", () => {
+  it("sends nothing PostHog collected by itself on private pages", () => {
+    for (const event of ["$pageview", "$pageleave", "$autocapture", "$rageclick"]) {
+      const properties = { title: "Los XV de Sofía" };
+      expect(scrubEvent({ event, properties }, "/es/registry/tok")).toBeNull();
+    }
+    const leaving = { event: "$pageleave", properties: { $pathname: "/e/xv-sofia" } };
+    expect(scrubEvent(leaving, "/shop")).toBeNull();
+  });
+
+  it("keeps our own events there, without the page title", () => {
+    const event = { event: "gift_chosen", properties: { title: "Los XV de Sofía", n: 1 } };
+    expect(scrubEvent(event, "/registry/tok")?.properties).toEqual({ n: 1 });
+  });
+
+  it("redacts addresses everywhere they can appear", () => {
+    const event = {
+      event: "$pageview",
+      properties: { title: "Shop", $referrer: "https://x.com/rsvp/secret" },
+      $set_once: { $initial_current_url: "https://x.com/e/xv-sofia?g=secret" },
+    };
+    expect(scrubEvent(event, "/shop")).toEqual({
+      event: "$pageview",
+      properties: { title: "Shop", $referrer: "https://x.com/rsvp/[token]" },
+      $set_once: { $initial_current_url: "https://x.com/e/[slug]" },
+    });
   });
 });

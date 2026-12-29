@@ -13,6 +13,7 @@ import { sendEmail } from "@/lib/email/resend";
 import { absoluteUrl } from "@/lib/env";
 import { isUuid } from "@/lib/ids";
 import type { ActionState } from "@/lib/parties/actions";
+import { allowEventEmail } from "@/lib/rate-limit";
 import { revalidateLocalized } from "@/lib/revalidate";
 import { generateSecretToken } from "@/lib/tokens";
 
@@ -229,7 +230,7 @@ export async function sendInvitesAction(
   const guestId = isUuid(formData.get("guestId"))
     ? String(formData.get("guestId"))
     : null;
-  const { party, t } = await requireActionParty(formData);
+  const { party, t, user } = await requireActionParty(formData);
 
   if (!process.env.RESEND_API_KEY) {
     return { error: t.errors.emailNotConfigured };
@@ -263,8 +264,13 @@ export async function sendInvitesAction(
 
   let sent = 0;
   let failed = 0;
+  let limited = false;
 
   for (const guest of sendable) {
+    if (!(await allowEventEmail(user.id, guest.email as string))) {
+      limited = true;
+      break;
+    }
     const ok = await sendInviteTo(party, {
       id: guest.id,
       fullName: guest.fullName,
@@ -276,5 +282,7 @@ export async function sendInvitesAction(
   }
 
   revalidateLocalized(`/dashboard/parties/${party.id}/guests`);
+  // "Send all" skips whoever was invited, so tomorrow it picks up from here.
+  if (limited) return { error: t.errors.emailDailyLimit };
   return success({ sent, failed });
 }

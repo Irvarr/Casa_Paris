@@ -15,7 +15,8 @@ export function proxy(request: NextRequest) {
   const url = request.nextUrl.clone();
 
   if (first === defaultLocale) {
-    url.pathname = pathname.slice(defaultLocale.length + 1) || "/";
+    // One slash only: "//example.com" would redirect to another site.
+    url.pathname = `/${pathname.slice(defaultLocale.length + 1).replace(/^\/+/, "")}`;
     return NextResponse.redirect(url, 308);
   }
 
@@ -32,7 +33,6 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Skips API routes, the sign-in callback, Next internals and anything with a
-  // file extension (sitemap.xml, llms.txt, images).
-  matcher: ["/((?!api/|auth/|_next/|.*\\.).*)"],
+  // Skips API routes, Next internals and anything with a file extension (sitemap.xml, llms.txt, images).
+  matcher: ["/((?!api/|_next/|.*\\.).*)"],
 };

@@ -75,6 +75,10 @@ export default async function AdminShopPage() {
                         <span className="block text-sm font-semibold text-brand-danger">
                           Bought twice. Offer a refund.
                         </span>
+                      ) : (gift.paidUnits ?? 0) > gift.quantity ? (
+                        <span className="block text-sm font-semibold text-brand-danger">
+                          Paid for {gift.paidUnits}, needed {gift.quantity}. Offer a refund.
+                        </span>
                       ) : null}
                     </td>
                     <td className="py-2.5 pr-4">{gift.orderName ?? ""}</td>

@@ -179,6 +179,8 @@ export async function shopOverview(db: Db = getDb()) {
         amountCents: registryClaims.amountCents,
         orderName: registryClaims.shopifyOrderName,
         isDuplicate: registryClaims.isDuplicate,
+        quantity: registryClaims.quantity,
+        paidUnits: registryClaims.paidUnits,
         updatedAt: registryClaims.updatedAt,
       })
       .from(registryClaims)
@@ -212,7 +214,7 @@ export async function overview(db: Db = getDb()) {
         .where(
           and(
             eq(registryClaims.status, "purchased"),
-            isNotNull(registryClaims.shopifyOrderId),
+            isNotNull(registryClaims.paidUnits),
           ),
         ),
     ]);

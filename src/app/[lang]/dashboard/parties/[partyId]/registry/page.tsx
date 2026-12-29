@@ -70,6 +70,8 @@ export default async function RegistryPage({
     message: claim.message,
     orderName: claim.shopifyOrderName,
     isDuplicate: claim.isDuplicate,
+    quantity: claim.quantity,
+    paidUnits: claim.paidUnits,
     hoursLeft: claim.expiresAt
       ? Math.max(1, Math.round((claim.expiresAt.getTime() - now.getTime()) / 3_600_000))
       : 0,

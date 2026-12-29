@@ -25,7 +25,7 @@ const aiCrawlers = [
   "meta-externalagent",
 ];
 
-const privateEverywhere = ["/dashboard", "/admin", "/auth/", "/api/"];
+const privateEverywhere = ["/dashboard", "/admin", "/login/confirm", "/api/"];
 const guestPages = ["/rsvp/", "/registry/", "/e/", "/r/"];
 const inBothLanguages = (paths: string[]) =>
   paths.flatMap((path) => [path, `/es${path}`]);

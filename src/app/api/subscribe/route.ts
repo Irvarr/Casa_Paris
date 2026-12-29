@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -69,7 +69,8 @@ export async function POST(request: Request) {
       await db
         .update(quizResponses)
         .set({ email, emailCapturedAt: new Date() })
-        .where(eq(quizResponses.id, response.id));
+        // Result links get shared, so a friend's sign-up mustn't replace the owner's.
+        .where(and(eq(quizResponses.id, response.id), isNull(quizResponses.email)));
     }
   }
 

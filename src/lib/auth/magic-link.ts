@@ -5,7 +5,7 @@ import { getDb } from "@/db";
 import { users, verificationTokens } from "@/db/schema";
 import { sendEmail } from "@/lib/email/resend";
 import { magicLinkEmail } from "@/lib/email/templates/magic-link";
-import type { Locale } from "@/i18n/config";
+import { localePath, type Locale } from "@/i18n/config";
 import { absoluteUrl, publicEnv } from "@/lib/env";
 import { generateSecretToken, hashToken } from "@/lib/tokens";
 
@@ -56,9 +56,9 @@ export async function requestMagicLink(
     expires,
   });
 
-  const params = new URLSearchParams({ token, email, lang: locale });
+  const params = new URLSearchParams({ token, email });
   if (next) params.set("next", next);
-  const url = absoluteUrl(`/auth/verify?${params}`);
+  const url = absoluteUrl(localePath(locale, `/login/confirm?${params}`));
 
   if (!canSendEmail) {
     console.log(`\n[magic link] ${email}\n${url}\n`);

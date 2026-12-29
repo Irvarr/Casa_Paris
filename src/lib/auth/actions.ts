@@ -7,9 +7,9 @@ import { getActionI18n } from "@/i18n/action";
 import { localePath } from "@/i18n/config";
 import { allowRequest } from "@/lib/rate-limit";
 
-import { requestMagicLink } from "./magic-link";
+import { requestMagicLink, verifyMagicLink } from "./magic-link";
 import { safeNextPath } from "./next-path";
-import { destroySession } from "./session";
+import { createSession, destroySession } from "./session";
 
 const emailSchema = z.email().max(320);
 
@@ -51,6 +51,23 @@ export async function requestLoginAction(
       `/login/check-email?email=${encodeURIComponent(parsed.data)}`,
     ),
   );
+}
+
+/** The only thing that uses up a sign-in link: opening it changes nothing. */
+export async function confirmLoginAction(formData: FormData): Promise<void> {
+  const { locale } = await getActionI18n();
+  const next = safeNextPath(formData.get("next"));
+  const result = await verifyMagicLink(
+    String(formData.get("email") ?? ""),
+    String(formData.get("token") ?? ""),
+  );
+  if (!result.ok) {
+    const params = new URLSearchParams({ error: result.error });
+    if (next) params.set("next", next);
+    redirect(localePath(locale, `/login?${params}`));
+  }
+  await createSession(result.userId);
+  redirect(next ?? localePath(locale, "/dashboard"));
 }
 
 export async function logoutAction(): Promise<void> {
