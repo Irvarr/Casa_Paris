@@ -3,6 +3,8 @@ import { hasArticles, listArticles } from "@/lib/articles/queries";
 import { toolFaqs } from "@/lib/planning/faqs";
 import { listPublishedQuizzes } from "@/lib/quiz/queries";
 import { listCollections, listProducts } from "@/lib/shop/queries";
+import { categorySlug } from "@/lib/vendors/categories";
+import { listPlaces, listVendors, MIN_INDEXED_LISTINGS } from "@/lib/vendors/queries";
 
 export interface PublicPage {
   /** Path per language it exists in, without the prefix. */
@@ -14,7 +16,7 @@ const everywhere = (path: string): PublicPage => ({ paths: { en: path, es: path 
 
 /** Every page search engines should know about. Empty sections are left out. */
 export async function publicPages(): Promise<PublicPage[]> {
-  const [products, collections, articles, enQuizzes, esQuizzes, enGuides, esGuides] =
+  const [products, collections, articles, enQuizzes, esQuizzes, enGuides, esGuides, places] =
     await Promise.all([
       listProducts("en", { limit: 5000 }),
       listCollections("en"),
@@ -23,7 +25,9 @@ export async function publicPages(): Promise<PublicPage[]> {
       listPublishedQuizzes(undefined, "es"),
       hasArticles("en"),
       hasArticles("es"),
+      listPlaces(),
     ]);
+  const vendors = places.length > 0 ? await listVendors("en") : [];
 
   const hub = (path: string, en: boolean, es: boolean): PublicPage[] =>
     en || es
@@ -50,6 +54,17 @@ export async function publicPages(): Promise<PublicPage[]> {
     }
   }
 
+  const directory: PublicPage[] = [];
+  for (const [cityKey, rows] of Map.groupBy(places, (place) => place.cityKey)) {
+    const total = rows.reduce((sum, row) => sum + row.count, 0);
+    if (total >= MIN_INDEXED_LISTINGS) directory.push(everywhere(`/vendors/${cityKey}`));
+    for (const row of rows) {
+      if (row.count >= MIN_INDEXED_LISTINGS) {
+        directory.push(everywhere(`/vendors/${cityKey}/${categorySlug(row.category)}`));
+      }
+    }
+  }
+
   return [
     everywhere("/"),
     everywhere("/tools"),
@@ -61,6 +76,13 @@ export async function publicPages(): Promise<PublicPage[]> {
     ...(products.length > 0 ? [everywhere("/shop")] : []),
     ...collections.map((row) => everywhere(`/shop/collections/${row.handle}`)),
     ...products.map((row) => everywhere(`/shop/products/${row.handle}`)),
+    everywhere("/vendors/apply"),
+    ...(places.length > 0 ? [everywhere("/vendors")] : []),
+    ...directory,
+    ...vendors.map((row) => ({
+      ...everywhere(`/vendor/${row.slug}`),
+      updatedAt: row.updatedAt,
+    })),
   ];
 }
 

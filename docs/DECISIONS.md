@@ -88,3 +88,15 @@ you would be giving up.
 | `llms.txt` plus a plain-text copy of every guide | Cheap to provide and easy for assistants to read |
 | Article text allows only bold, italic and safe links | Content from a tool must never be able to inject code |
 | Empty sections stay out of the sitemap and menu | Thin pages hurt the pages that are good |
+
+## R7. Vendors
+
+| Decision | Why |
+|---|---|
+| Vendors apply, you approve, then they appear. The list starts empty | One bad vendor at a real quinceañera costs more than an empty page |
+| Listing is free. "Featured" is a switch you flip and invoice for yourself | Proves vendors will pay before anyone builds billing |
+| Paid listings are labelled, and their links are marked as sponsored | Required by the FTC and by Google |
+| Inquiries go straight to the vendor's email and are counted | The count is what you show a vendor when you ask them to pay |
+| A vendor's private name and email never reach the page | They get messages, not scraped spam |
+| City pages ask search engines to wait until there are three vendors | A page with one name on it ranks badly and disappoints people |
+| No star ratings | There are no reviews to base them on |

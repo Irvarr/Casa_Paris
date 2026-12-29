@@ -21,6 +21,7 @@ import { shop } from "./shop";
 import { site } from "./site";
 import { sponsor } from "./sponsor";
 import { tools } from "./tools";
+import { vendors } from "./vendors";
 
 const namespaces = {
   auth,
@@ -44,6 +45,7 @@ const namespaces = {
   site,
   sponsor,
   tools,
+  vendors,
 };
 
 type Namespaces = typeof namespaces;

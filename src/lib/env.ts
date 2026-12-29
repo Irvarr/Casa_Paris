@@ -63,6 +63,13 @@ export const serverEnv = {
   get contentApiToken() {
     return process.env.CONTENT_API_TOKEN || undefined;
   },
+  /** Who may open /admin. Comma-separated; empty means nobody. */
+  get adminEmails() {
+    return (process.env.ADMIN_EMAILS ?? "")
+      .split(",")
+      .map((email) => email.trim().toLowerCase())
+      .filter(Boolean);
+  },
   get posthogKey() {
     return process.env.NEXT_PUBLIC_POSTHOG_KEY;
   },

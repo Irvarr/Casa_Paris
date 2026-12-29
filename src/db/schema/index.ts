@@ -11,4 +11,5 @@ export * from "./budget";
 export * from "./seating";
 export * from "./planning";
 export * from "./article";
+export * from "./vendor";
 export * from "./system";

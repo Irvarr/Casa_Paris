@@ -36,6 +36,13 @@ export const email = defineMessages({
     askBody: "{event} would love for you to sponsor this: {item}.",
     askBody2: "The page has the details. If you'd like to say yes, you can do it right there.",
     askButton: "See the details",
+    inquirySubject: "{name} wrote to you on Casa Paris",
+    inquiryHeading: "New message from {name}",
+    inquiryReply: "Reply to this email and it goes straight to them.",
+    vendorLiveSubject: "{name} is now on Casa Paris",
+    vendorLiveBody:
+      "Your listing is live. Families can find you and write to you, and their messages arrive at this address.",
+    vendorLiveButton: "See your listing",
   },
   es: {
     signInSubject: "Tu enlace para entrar a Casa Paris",
@@ -71,5 +78,12 @@ export const email = defineMessages({
     askBody: "En {event} les encantaría que apadrinaras esto: {item}.",
     askBody2: "En la página están los detalles. Si quieres decir que sí, puedes hacerlo ahí mismo.",
     askButton: "Ver los detalles",
+    inquirySubject: "{name} te escribió en Casa Paris",
+    inquiryHeading: "Mensaje nuevo de {name}",
+    inquiryReply: "Responde a este correo y le llega directo.",
+    vendorLiveSubject: "{name} ya está en Casa Paris",
+    vendorLiveBody:
+      "Tu perfil ya está publicado. Las familias pueden encontrarte y escribirte, y sus mensajes llegan a este correo.",
+    vendorLiveButton: "Ver tu perfil",
   },
 });

@@ -47,3 +47,10 @@ export const claimStatusEnum = pgEnum("claim_status", [
   "released",
   "expired",
 ]);
+
+/** Nothing is public until someone approves it. */
+export const vendorStatusEnum = pgEnum("vendor_status", [
+  "pending",
+  "approved",
+  "rejected",
+]);

@@ -21,7 +21,7 @@ export function SiteFooter({ t, links }: SiteFooterProps) {
         </div>
         <nav aria-label={t.footerPlan}>
           <ul className="grid grid-cols-2 gap-x-6 sm:grid-cols-3">
-            {links.map((link) => (
+            {[...links, { href: "/vendors/apply", label: t.vendorApply }].map((link) => (
               <li key={link.href}>
                 <Link
                   href={link.href}
